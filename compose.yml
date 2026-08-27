@@ -1,0 +1,16 @@
+services:
+  python:
+    build:
+      context: ./Production
+      dockerfile: Dockerfile
+    volumes:
+      - ./Production:/app
+    stdin_open: true
+    tty: true
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    ports:
+      - "8000:8000"
+    restart: unless-stopped
