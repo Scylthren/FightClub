@@ -127,23 +127,25 @@ def main():
     for tag, name in speakers.items():
         print(f"  {tag}  ({name})")
 
-    out_json = os.path.join(folder, "messages.json")
-    with open(out_json, "w", encoding="utf-8") as f:
-        json.dump(
-            [{**m, "dt": m["dt"].isoformat() if m["dt"] else None} for m in messages],
-            f, indent=2, ensure_ascii=False
-        )
+    
+    # out_json = os.path.join(folder, "messages.json")
+    # with open(out_json, "w", encoding="utf-8") as f:
+    #     json.dump(
+    #         [{**m, "dt": m["dt"].isoformat() if m["dt"] else None} for m in messages],
+    #         f, indent=2, ensure_ascii=False
+    #     )
 
-    out_csv = os.path.join(folder, "messages.csv")
-    with open(out_csv, "w", newline="", encoding="utf-8") as f:
-        writer = csv.writer(f)
-        writer.writerow(["source_channel", "timestamp", "author_tag", "display_name",
-                          "edited", "reply_to", "text"])
-        for m in messages:
-            writer.writerow([m["source_channel"], m["timestamp_str"], m["author_tag"],
-                              m["display_name"], m["edited"], m["reply_to"], m["text"]])
+    # out_csv = os.path.join(folder, "messages.csv")
+    # with open(out_csv, "w", newline="", encoding="utf-8") as f:
+    #     writer = csv.writer(f)
+    #     writer.writerow(["source_channel", "timestamp", "author_tag", "display_name",
+    #                       "edited", "reply_to", "text"])
+    #     for m in messages:
+    #         writer.writerow([m["source_channel"], m["timestamp_str"], m["author_tag"],
+    #                           m["display_name"], m["edited"], m["reply_to"], m["text"]])
 
-    print(f"\nWrote:\n  {out_json}\n  {out_csv}")
+    # print(f"\nWrote:\n  {out_json}\n  {out_csv}")
+    
 
 
 if __name__ == "__main__":

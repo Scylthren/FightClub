@@ -44,6 +44,17 @@ with open("messages.json") as f:
 df = pd.DataFrame(messages)
 df = clean_discord_data(df)
 
+author_mapping = {
+    "P4R5IV41#4381": "Kharis",
+    "WisdomsChild#7984": "Reyna",
+    "l2flee#1549" : "Uru",
+    "Rabbit's Burrow#6531": "Gale",
+    "shadow914#9114": "Nheela",
+    "Rurik Dankil#2189" : "Rurik",
+    "overlyactivetomato#0515": "DM"
+}
+df["author_tag"] = df["author_tag"].replace(author_mapping)
+
 print(df.columns)
 print(df.head())
 
