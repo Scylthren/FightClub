@@ -7,10 +7,13 @@ services:
       - ./Production:/app
     stdin_open: true
     tty: true
-  web:
-    build:
-      context: .
+  app:
+    build: 
+      context: ./Frontend
       dockerfile: Dockerfile
     ports:
-      - "8000:8000"
-    restart: unless-stopped
+      - "5123:5123"
+    volumes:
+      - ./Frontend:/app
+      - /app/node_modules
+    command: npm run dev -- --host 0.0.0.0
