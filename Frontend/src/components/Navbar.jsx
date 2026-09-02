@@ -1,7 +1,7 @@
 import { NavLink } from "react-router-dom";
 
 const links = [
-  { to: "/", label: "Beginning" },
+  { to: "/", label: "Chronicle" },
 ];
 
 export default function Navbar() {
