@@ -1,7 +1,7 @@
 import { useThree } from "@react-three/fiber";
 import { useMemo } from "react";
 import * as THREE from "three";
-import { Width, Height, Depth } from "../bookGeometry";
+import { Width, Height } from "../bookGeometry";
 import { createPageTexture } from "../textures/usePageTexture.js";
 
 const POOL_SIZE = 5;
