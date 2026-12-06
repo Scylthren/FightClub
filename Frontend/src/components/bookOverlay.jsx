@@ -1,5 +1,5 @@
 import { Html } from "@react-three/drei";
-import { Width, Depth } from "./bookGeometry";
+import { Width, Depth } from "./geometry/bookGeometry";
 import { CoverText } from "./paperPages/coverText.jsx";
 import { TocList } from "./paperPages/tocList.jsx";
 import { PageContent } from "./paperPages/pageContent.jsx";
@@ -12,7 +12,7 @@ export function BookOverlay({ status, channel, channels, pageIndex, dispatch, oc
       distanceFactor={5}
       occlude={occludeRef ? [occludeRef] : undefined}
     >
-      {status === "closed" && <CoverText title={channel?.name} />}
+      {status === "closed" }
       {status === "toc" && (
         <TocList
           channels={channels}

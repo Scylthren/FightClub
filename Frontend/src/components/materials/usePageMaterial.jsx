@@ -5,7 +5,7 @@ export const usePageMaterial = (paperTexture) => useMemo(
     () =>
       new THREE.MeshStandardMaterial({
         map: paperTexture,
-        color: "#f9f4ea",
+        color: "#fffef9",
         roughness: 1,
       }),
     [paperTexture]

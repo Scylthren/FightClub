@@ -36,12 +36,14 @@ export function BookScene({ state, dispatch, channels }) {
 
   return (
     <group ref={bookRef} position={[-1, 0, 0]}>
-      <FrontCover
+      <FrontCover 
+        title = {"The Seven"}
+        author = {"dabestest"}
         rotation={coverRotation}
         onClick={() => dispatch({ type: state.status === "closed" ? "OPEN_TOC" : "CLOSE" })}
       />
       {state.status === "closed" && <ClosedPage />}
-      <Spine title={channel?.name} author="..." />
+      <Spine  />
       <BackCover />
       <PagePool status={state.status} />
       <BookOverlay
