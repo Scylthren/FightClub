@@ -98,4 +98,4 @@ The full plan is in `~/.claude/plans/take-a-look-through-stateful-badger.md`.
 - [ ] **Real first names in message text**: authors are anonymized but players' real names still appear in messages (one name ~290 times). Proposed: a `name_aliases` map in `prepare_config.json` + a build check. Needs the list of names from the owner.
 - [ ] 58 more scenes mention some real-life detail inside other labels (mostly ooc/planning); not removed. Review if wanted.
 - [ ] Plan Steps 1–5: book overlay/controls fix, cover endpaper + contents route, Novel/Channels modes, `novelize.py`, polish.
-- [ ] The API key was pasted into a chat session once; that key was revoked and replaced.
+- [ ] Revoke the API key that was pasted into a chat session (the owner created a new one); check the old one is gone in the Console.
