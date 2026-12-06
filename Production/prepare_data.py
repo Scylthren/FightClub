@@ -28,6 +28,7 @@ import json
 import os
 import re
 import sys
+import textwrap
 from collections import Counter
 
 from discord_chatlog_parser import message_sort_key, parse_chatlog
@@ -47,36 +48,55 @@ from pipeline_common import (
 
 DEFAULT_OUT = os.path.join(HERE, "..", "Frontend", "public", "data")
 
-# Roughly what fits on one 260x380px leaf at the page font size.
-PAGE_CHAR_BUDGET = 600
-ENTRY_OVERHEAD = 40  # the "who" line costs about this many characters of space
+# Page layout, mirrored from the .leaf-html.page CSS in Frontend/src/index.css
+# (the leaf is 270x428px; minus padding and the page number, ~350px is left
+# for entries). Pagination estimates wrapped lines rather than characters, so
+# chat full of short lines doesn't overflow the page.
+PAGE_PX = 350 * 0.92   # usable height, with a safety margin for wide glyphs
+LINE_PX = 20.9         # .body: 0.9rem font, 1.45 line-height
+WHO_PX = 17            # .who label line + its margin
+GAP_PX = 10            # .entry + .entry margin
+CHARS_PER_LINE = 36    # conservative for Crimson Pro at 0.9rem in a 238px column
+MIN_LINES = 2          # don't start an entry with fewer lines than this left
 
 
-def split_long(text, limit):
-    """Split text into chunks of at most `limit` chars on word boundaries."""
-    chunks, current = [], ""
-    for word in re.split(r"(\s+)", text):
-        if len(current) + len(word) > limit and current.strip():
-            chunks.append(current.strip())
-            current = word.lstrip()
-        else:
-            current += word
-    if current.strip():
-        chunks.append(current.strip())
-    return chunks
+def wrap_lines(text):
+    """Estimate the visual lines `text` takes: [(segment_index, line), ...]."""
+    out = []
+    for i, seg in enumerate(text.split("\n")):
+        for line in textwrap.wrap(seg, CHARS_PER_LINE, break_long_words=True) or [""]:
+            out.append((i, line))
+    return out
+
+
+def join_lines(lines):
+    """Inverse of wrap_lines for a slice: same segment -> space, new segment -> newline."""
+    parts, prev = [], None
+    for seg, line in lines:
+        if prev is not None:
+            parts.append(" " if seg == prev else "\n")
+        parts.append(line)
+        prev = seg
+    return "".join(parts).strip()
 
 
 def paginate(entries):
-    pages, page, used = [], [], 0
-    limit = PAGE_CHAR_BUDGET - ENTRY_OVERHEAD
+    """Fill pages by estimated height; long entries continue onto the next page."""
+    pages, page, used = [], [], 0.0
     for entry in entries:
-        for chunk in split_long(entry["text"], limit):
-            cost = len(chunk) + ENTRY_OVERHEAD
-            if page and used + cost > PAGE_CHAR_BUDGET:
+        lines = wrap_lines(entry["text"])
+        while lines:
+            gap = GAP_PX if page else 0
+            fit = int((PAGE_PX - used - gap - WHO_PX) // LINE_PX)
+            if page and fit < min(MIN_LINES, len(lines)):
                 pages.append(page)
-                page, used = [], 0
-            page.append({"who": entry["who"], "text": chunk})
-            used += cost
+                page, used = [], 0.0
+                continue
+            take, lines = lines[:max(fit, 1)], lines[max(fit, 1):]
+            text = join_lines(take)
+            if text:
+                page.append({"who": entry["who"], "text": text})
+                used += gap + WHO_PX + len(take) * LINE_PX
     if page:
         pages.append(page)
     return pages

@@ -72,6 +72,7 @@ button:focus-visible {
 
 .book-controls {
   position: absolute;
+  z-index: 20;
   bottom: 24px;
   left: 50%;
   transform: translateX(-50%);
@@ -95,9 +96,14 @@ button:focus-visible {
 
 /* ---------- Book leaves (HTML drawn onto the 3D page) ---------- */
 
+.leaf-frame {
+  overflow: hidden;
+}
+
 .leaf-html {
-  width: 260px;
-  height: 380px;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
   padding: 1.5rem 1rem;
   font-family: var(--font-page);
   color: var(--leaf-ink);
@@ -157,23 +163,25 @@ button:focus-visible {
 }
 
 .leaf-html.page .entries {
+  min-height: 0;
   overflow-y: auto;
 }
 
 .leaf-html.page .entry + .entry {
-  margin-top: 0.75rem;
+  margin-top: 10px;
 }
 
 .leaf-html.page .who {
   font-family: var(--font-mono);
-  font-size: 0.75rem;
+  font-size: 0.7rem;
+  line-height: 1.3;
   color: var(--leaf-label);
-  margin: 0 0 0.2rem;
+  margin: 0 0 2px;
 }
 
 .leaf-html.page .body {
-  font-size: 1rem;
-  line-height: 1.5;
+  font-size: 0.9rem;
+  line-height: 1.45;
   margin: 0;
   white-space: pre-wrap;
 }
