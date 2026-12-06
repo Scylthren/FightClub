@@ -5,6 +5,17 @@
     "player-two#0002": "Reyna",
     "the-dm#0003": "DM"
   },
-  "exclude_authors": ["Avrae#6944"],
-  "channels": {}
+  "exclude_authors": [
+    "Avrae#6944"
+  ],
+  "channels": {},
+  "_comment_exclude": "Message-ID ranges (inclusive) dropped from the public data. find_rp.py --apply-exclusions fills this in.",
+  "exclude": [
+    {
+      "channel": "secret-general",
+      "from_id": "100000000000000000",
+      "to_id": "100000000000000099",
+      "reason": "real-life (example)"
+    }
+  ]
 }

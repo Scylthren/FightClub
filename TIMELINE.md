@@ -64,3 +64,38 @@ The full plan is in `~/.claude/plans/take-a-look-through-stateful-badger.md`.
 - [x] Remove the pre-rewrite commits from GitHub (done by recreating the repo, D13).
 - [ ] Delete the backups in the Claude scratchpad; `repo-before-rewrite.bundle` and `worktree.tgz` still contain raw data.
 - [ ] Later: narrow the channel list if wanted (D7), and split the large three.js bundle (~1 MB).
+
+---
+
+## 2026-12-06 — Browser check, privacy cleanup & RP map (`privacy-and-rp-map`)
+
+### 1. Browser check of `main` (Claude in Chrome, local dev server)
+- **Passed:** Zeyada cover label; the cover opens to the contents; choosing a channel sets `#/book/<id>/0`; refreshing keeps the page; `#/book/nope/99` falls back to the contents; no console errors.
+- **Failed:** the page HTML (`<Html distanceFactor={5}>`) renders ~1.8× larger than the paper, so text spills off the page *and covers the control buttons*: real clicks on prev/next/close hit the overlay (clicking "next" closed the book; "close" opened a channel). The inside of the opened cover shows the front label mirrored (`DoubleSide` material). The contents view has no URL of its own.
+- Fixes are planned as Steps 1–2 of the plan (`~/.claude/plans/review-the-findings-create-snuggly-fiddle.md`).
+
+### 2. Decisions
+
+| # | Question | Choice | Why |
+|---|---|---|---|
+| D14 | Two reading modes | **Novel** (RP rewritten as prose, 3rd person past, rotating POV) in the 3D book + **Channels** (as written) in a flat 2D reader | The original intent; secret-general (3,000+ pages) is too long to flip through in 3D. |
+| D15 | How to write the novel | **Offline Claude API batch script** (`novelize.py`, Claude Opus 5.5); the site only serves static JSON | ~$10–30 for the whole book; no API key ever ships to the site. |
+| D16 | Where is the RP? | **Classify every scene** with `find_rp.py` (Claude Haiku 5.5, Batch API) | A heuristic scan showed RP outside secret-rp1–3 (secret-general, freshman-year, childhood-rp, short stories). |
+| D17 | Players' real-life conversations on the public site | **Remove all of them** (every scene labelled `real_life`) | Consent covered the RP, not personal disclosures. |
+
+### 3. Work completed
+
+| Step | What was done |
+|---|---|
+| Pipeline refactor | Shared helpers moved to `Production/pipeline_common.py`; `prepare_data.py` output verified byte-identical before/after. |
+| Exclusions | `prepare_data.py` drops message-ID ranges listed under `"exclude"` in the gitignored `prepare_config.json`. |
+| RP map | `Production/find_rp.py`: 1,127 scenes across 16 channels, labelled rp / campaign_excerpt / planning / ooc / real_life with storyline + characters. Only anonymized text is sent. Estimated cost ~$0.17. Outputs (`Production/novel/rp_map.json`, `rp_report.md`) are gitignored. |
+| Findings | RP: secret-rp1–3 (~7,200 messages, almost all the modern storyline), secret-general (~2,600), freshman-year, childhood-rp, some in recommended-rp-ideas/short-stories/random. The fantasy campaign is small (~400 messages). |
+| Privacy cleanup | First removed the known family-history passage (114 messages), then all 91 real-life scenes (4,233 messages, almost all in secret-general: 3,571 → 3,004 pages). Spot-checked that every excluded scene is gone from the built data; redeployed with `--no-history` and confirmed the live JSON updated. |
+| Setup | `anthropic` added to `requirements.txt`; local `Production/.venv` (gitignored). |
+
+### 4. Still open
+- [ ] **Real first names in message text**: authors are anonymized but players' real names still appear in messages (one name ~290 times). Proposed: a `name_aliases` map in `prepare_config.json` + a build check. Needs the list of names from the owner.
+- [ ] 58 more scenes mention some real-life detail inside other labels (mostly ooc/planning); not removed. Review if wanted.
+- [ ] Plan Steps 1–5: book overlay/controls fix, cover endpaper + contents route, Novel/Channels modes, `novelize.py`, polish.
+- [ ] Revoke the API key that was pasted into a chat session (the owner created a new one); check the old one is gone in the Console.
