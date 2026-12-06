@@ -104,7 +104,7 @@ button:focus-visible {
   width: 100%;
   height: 100%;
   overflow: hidden;
-  padding: 1.5rem 1rem;
+  padding: var(--leaf-pad-top) var(--leaf-pad-x) var(--leaf-pad-bottom);
   font-family: var(--font-page);
   color: var(--leaf-ink);
   pointer-events: auto;
@@ -132,6 +132,7 @@ button:focus-visible {
 .leaf-html.toc button {
   display: flex;
   justify-content: space-between;
+  align-items: baseline;
   gap: 8px;
   width: 100%;
   padding: 0.4rem 0.5rem;
@@ -152,8 +153,9 @@ button:focus-visible {
 
 .leaf-html .count {
   font-family: var(--font-mono);
-  font-size: 10px;
-  color: #a89d84;
+  font-size: 11px;
+  color: var(--leaf-ink-soft);
+  padding-right: 2px;
 }
 
 .leaf-html.page {
@@ -168,20 +170,20 @@ button:focus-visible {
 }
 
 .leaf-html.page .entry + .entry {
-  margin-top: 10px;
+  margin-top: var(--leaf-gap);
 }
 
 .leaf-html.page .who {
   font-family: var(--font-mono);
-  font-size: 0.7rem;
+  font-size: var(--leaf-who-size);
   line-height: 1.3;
   color: var(--leaf-label);
   margin: 0 0 2px;
 }
 
 .leaf-html.page .body {
-  font-size: 0.9rem;
-  line-height: 1.45;
+  font-size: var(--leaf-body-size);
+  line-height: var(--leaf-body-lh);
   margin: 0;
   white-space: pre-wrap;
 }
@@ -189,9 +191,9 @@ button:focus-visible {
 .leaf-html.page .page-num {
   font-family: var(--font-mono);
   font-size: 10px;
-  color: #a89d84;
+  color: var(--leaf-ink-soft);
   text-align: center;
-  margin: 0.75rem 0 0;
+  margin: 10px 0 0; /* with the 15px line: leafLayout.pageNumberPx */
 }
 
 .leaf-html.page-empty {

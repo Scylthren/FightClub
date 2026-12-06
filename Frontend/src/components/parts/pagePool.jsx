@@ -1,7 +1,8 @@
 import { useThree } from "@react-three/fiber";
 import { useMemo } from "react";
 import * as THREE from "three";
-import { Width, Height } from "../geometry/bookGeometry";
+import { Width } from "../geometry/bookGeometry";
+import leafLayout from "../pages/leafLayout.json";
 import { createPageTexture } from "../textures/usePageTexture.js";
 import { useDisposable } from "../useDisposable.js";
 
@@ -9,9 +10,10 @@ const POOL_SIZE = 5;
 const SHEET_GAP = 0.01;
 const sheetZ = (i) => (i - POOL_SIZE / 2) * SHEET_GAP;
 
-// Size of one sheet in world units. The HTML overlay is sized from these.
-export const PAGE_WIDTH = Width - 0.2;
-export const PAGE_HEIGHT = Height - 0.15;
+// Size of one sheet in world units, from the layout shared with the data
+// pipeline (pages/leafLayout.json). The HTML overlay is sized from these.
+export const PAGE_WIDTH = leafLayout.leafWidthUnits;
+export const PAGE_HEIGHT = leafLayout.leafHeightUnits;
 
 // z of the top sheet: anything drawn "on" the open page should sit just above this.
 export const PAGE_SURFACE_Z = sheetZ(POOL_SIZE - 1);
