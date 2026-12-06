@@ -14,6 +14,8 @@ The output is published on a PUBLIC GitHub Pages site, so it is anonymized:
     (gitignored); unmapped authors become "Unknown" and are reported
   * Discord tags, user/message IDs and channel IDs are never written
   * URLs are stripped; @mentions become "@<character>" or "@someone"
+  * message ranges listed under "exclude" in prepare_config.json (e.g.
+    real-life passages found by find_rp.py) are dropped entirely
   * the written files are re-scanned for anything that looks like a Discord
     tag or snowflake ID, and the script fails if one is found
 
@@ -29,70 +31,25 @@ import sys
 from collections import Counter
 
 from discord_chatlog_parser import message_sort_key, parse_chatlog
+from pipeline_common import (
+    DEFAULT_EXPORTS,
+    HERE,
+    channel_slug,
+    check_for_leaks,
+    clean_text,
+    exclusion_ranges,
+    export_files,
+    is_excluded,
+    load_config,
+    merge_runs,
+    title_from_slug,
+)
 
-HERE = os.path.dirname(os.path.abspath(__file__))
-DEFAULT_EXPORTS = os.path.join(HERE, "secretpartytalks")
 DEFAULT_OUT = os.path.join(HERE, "..", "Frontend", "public", "data")
-CONFIG_PATH = os.path.join(HERE, "prepare_config.json")
 
 # Roughly what fits on one 260x380px leaf at the page font size.
 PAGE_CHAR_BUDGET = 600
 ENTRY_OVERHEAD = 40  # the "who" line costs about this many characters of space
-
-URL_RE = re.compile(r"https?://\S+|www\.\S+")
-MENTION_RE = re.compile(r"@([^\s@#]+(?:[^\n@#]*?)#\d{4})")
-LEAK_RES = [
-    re.compile(r"#\d{4}\b"),     # username#1234 tags
-    re.compile(r"\b\d{17,20}\b"),  # Discord snowflake IDs
-]
-
-
-def load_config():
-    if not os.path.exists(CONFIG_PATH):
-        sys.exit(
-            f"Missing {CONFIG_PATH}.\n"
-            "Copy prepare_config.example.json to prepare_config.json and map each "
-            "Discord author tag to a character name."
-        )
-    with open(CONFIG_PATH, encoding="utf-8") as f:
-        cfg = json.load(f)
-    cfg.setdefault("authors", {})
-    cfg.setdefault("exclude_authors", [])
-    cfg.setdefault("channels", {})
-    return cfg
-
-
-def channel_slug(path):
-    """'Secret Party Talks - The Pit - secret-rp1 [7555...]' -> 'secret-rp1'"""
-    base = os.path.splitext(os.path.basename(path))[0]
-    base = re.sub(r"\s*\[\d+\]\s*$", "", base)  # drop the channel ID
-    last = base.split(" - ")[-1]
-    return re.sub(r"[^a-z0-9]+", "-", last.lower()).strip("-")
-
-
-def title_from_slug(slug):
-    return " ".join(w.capitalize() for w in slug.split("-"))
-
-
-def clean_text(text, authors):
-    def mention(m):
-        return "@" + authors.get(m.group(1), "someone")
-
-    text = MENTION_RE.sub(mention, text)
-    text = URL_RE.sub("", text)
-    text = re.sub(r"[ \t]+", " ", text)
-    return text.strip()
-
-
-def merge_runs(entries):
-    """Join consecutive messages from the same speaker into one entry."""
-    merged = []
-    for e in entries:
-        if merged and merged[-1]["who"] == e["who"]:
-            merged[-1]["text"] += "\n" + e["text"]
-        else:
-            merged.append(dict(e))
-    return merged
 
 
 def split_long(text, limit):
@@ -125,17 +82,6 @@ def paginate(entries):
     return pages
 
 
-def check_for_leaks(out_dir):
-    problems = []
-    for path in glob.glob(os.path.join(out_dir, "*.json")):
-        with open(path, encoding="utf-8") as f:
-            content = f.read()
-        for rx in LEAK_RES:
-            for m in rx.finditer(content):
-                problems.append(f"{os.path.basename(path)}: {m.group(0)!r}")
-    return problems
-
-
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("exports", nargs="?", default=DEFAULT_EXPORTS)
@@ -147,9 +93,7 @@ def main():
     excluded = set(cfg["exclude_authors"])
     wanted = cfg["channels"]  # optional {slug: display name}; empty = all
 
-    files = sorted(glob.glob(os.path.join(args.exports, "*.html")))
-    if not files:
-        sys.exit(f"No .html files found in {args.exports}")
+    files = export_files(args.exports)
 
     os.makedirs(args.out, exist_ok=True)
     for old in glob.glob(os.path.join(args.out, "*.json")):
@@ -157,6 +101,7 @@ def main():
 
     unknown = Counter()
     index = []
+    dropped = 0
 
     for path in files:
         slug = channel_slug(path)
@@ -164,6 +109,13 @@ def main():
             continue
 
         messages = sorted(parse_chatlog(path, tag_mentions=True), key=message_sort_key)
+        ranges = exclusion_ranges(cfg, slug)
+        if ranges:
+            before = len(messages)
+            messages = [m for m in messages if not is_excluded(m["message_id"], ranges)]
+            dropped += before - len(messages)
+        if not messages:
+            continue
         entries = []
         for m in messages:
             tag = m["author_tag"]
@@ -198,6 +150,9 @@ def main():
 
     with open(os.path.join(args.out, "index.json"), "w", encoding="utf-8") as f:
         json.dump(index, f, ensure_ascii=False, indent=2)
+
+    if dropped:
+        print(f"\nExcluded {dropped} messages listed under 'exclude' in prepare_config.json.")
 
     if unknown:
         print("\nAuthors not in prepare_config.json (shown as 'Unknown'):")
