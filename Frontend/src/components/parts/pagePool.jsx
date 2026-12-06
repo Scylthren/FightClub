@@ -9,6 +9,10 @@ const POOL_SIZE = 5;
 const SHEET_GAP = 0.01;
 const sheetZ = (i) => (i - POOL_SIZE / 2) * SHEET_GAP;
 
+// Size of one sheet in world units. The HTML overlay is sized from these.
+export const PAGE_WIDTH = Width - 0.2;
+export const PAGE_HEIGHT = Height - 0.15;
+
 // z of the top sheet: anything drawn "on" the open page should sit just above this.
 export const PAGE_SURFACE_Z = sheetZ(POOL_SIZE - 1);
 
@@ -46,7 +50,7 @@ export function PagePool({ visible }) {
     <group position={[Width / 2, 0, 0]}>
       {materials.map((material, i) => (
         <mesh key={i} position={[0, 0, sheetZ(i)]} material={material}>
-          <planeGeometry args={[Width - 0.2, Height - 0.15]} />
+          <planeGeometry args={[PAGE_WIDTH, PAGE_HEIGHT]} />
         </mesh>
       ))}
     </group>
