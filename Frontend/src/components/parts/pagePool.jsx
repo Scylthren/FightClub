@@ -3,19 +3,25 @@ import { useMemo } from "react";
 import * as THREE from "three";
 import { Width, Height } from "../geometry/bookGeometry";
 import { createPageTexture } from "../textures/usePageTexture.js";
+import { useDisposable } from "../useDisposable.js";
 
 const POOL_SIZE = 5;
+const SHEET_GAP = 0.01;
+const sheetZ = (i) => (i - POOL_SIZE / 2) * SHEET_GAP;
+
+// z of the top sheet: anything drawn "on" the open page should sit just above this.
+export const PAGE_SURFACE_Z = sheetZ(POOL_SIZE - 1);
 
 function usePagePoolTextures(count) {
   const { gl } = useThree();
-  return useMemo(
+  return useDisposable(useMemo(
     () => Array.from({ length: count }, () => createPageTexture(gl)),
     [gl, count]
-  );
+  ));
 }
 
 function usePagePoolMaterials(textures) {
-  return useMemo(
+  return useDisposable(useMemo(
     () =>
       textures.map(
         (tex) =>
@@ -26,22 +32,21 @@ function usePagePoolMaterials(textures) {
           })
       ),
     [textures]
-  );
+  ));
 }
 
-export function PagePool({ status }) {
+export function PagePool({ visible }) {
+  // Hooks run even while hidden so textures aren't regenerated on every open.
   const textures = usePagePoolTextures(POOL_SIZE);
   const materials = usePagePoolMaterials(textures);
-  const visible = status !== "closed";
 
   if (!visible) return null;
 
   return (
     <group position={[Width / 2, 0, 0]}>
       {materials.map((material, i) => (
-        <mesh key={i} position={[0, 0, (i - POOL_SIZE / 2) * 0.01]}>
+        <mesh key={i} position={[0, 0, sheetZ(i)]} material={material}>
           <planeGeometry args={[Width - 0.2, Height - 0.15]} />
-          <primitive object={material} attach="material" />
         </mesh>
       ))}
     </group>

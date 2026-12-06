@@ -1,7 +1,5 @@
-import { HashRouter, Routes, Route } from "react-router-dom";
-import Navbar from "./components/Navbar.jsx";
+import { HashRouter, Routes, Route, Navigate } from "react-router-dom";
 import Chronicle from "./pages/Chronicle.jsx";
-
 
 export default function App() {
   return (
@@ -9,6 +7,8 @@ export default function App() {
       <main className="app-main">
         <Routes>
           <Route path="/" element={<Chronicle />} />
+          <Route path="/book/:channelId/:pageIndex?" element={<Chronicle />} />
+          <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </main>
     </HashRouter>

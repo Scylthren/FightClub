@@ -2,14 +2,15 @@
 import { useMemo } from 'react';
 import * as THREE from 'three';
 
-// Takes the weave texture as a param, same separation pattern as before:
-// this hook doesn't know how the texture was generated, just consumes it.
+// The weave canvas is a grayscale height field, so it's a bumpMap, not a
+// normalMap (normal maps need RGB-encoded normals; mid-gray decodes to a
+// zero-length normal and breaks the lighting).
 export const useSpineMaterial = (weaveMap) => useMemo(
   () =>
     new THREE.MeshStandardMaterial({
       color: '#0a0a0a',       // composition-book black cloth
-      normalMap: weaveMap,
-      normalScale: new THREE.Vector2(0.4, 0.4), // subtle — tune to taste
+      bumpMap: weaveMap,
+      bumpScale: 0.6,         // subtle — tune to taste
       roughnessMap: weaveMap,
       roughness: 1,
       metalness: 0,

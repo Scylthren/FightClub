@@ -35,7 +35,13 @@ def channel_name_from_filename(path):
     return os.path.splitext(os.path.basename(path))[0]
 
 
-def parse_chatlog(path):
+def parse_chatlog(path, tag_mentions=False):
+    """Parse one DiscordChatExporter HTML file into a list of message dicts.
+
+    tag_mentions: replace each @mention with "@<author_tag>" (taken from the
+    mention's title attribute) so callers can remap it, instead of the
+    exported display name.
+    """
     with open(path, "rb") as f:
         soup = BeautifulSoup(f, "lxml")
 
@@ -63,6 +69,10 @@ def parse_chatlog(path):
             if not content_tag:
                 continue
 
+            if tag_mentions:
+                for mention in content_tag.select(".chatlog__markdown-mention"):
+                    if mention.get("title"):
+                        mention.string = "@" + mention["title"]
             text = content_tag.get_text(separator=" ", strip=True)
             edited = bool(container.select_one(".chatlog__edited-timestamp"))
             reply_tag = container.select_one(".chatlog__reply-author")
@@ -83,11 +93,32 @@ def parse_chatlog(path):
     return messages
 
 
+# DiscordChatExporter's date format follows the exporting machine's locale.
+TIMESTAMP_FORMATS = (
+    "%m/%d/%Y %I:%M %p",
+    "%m/%d/%Y %I:%M:%S %p",
+    "%d/%m/%Y %H:%M",
+    "%d-%b-%y %I:%M %p",
+    "%Y-%m-%d %H:%M",
+)
+
+
 def parse_timestamp(ts_str):
+    for fmt in TIMESTAMP_FORMATS:
+        try:
+            return datetime.strptime(ts_str, fmt)
+        except (ValueError, TypeError):
+            continue
+    return None
+
+
+def message_sort_key(m):
+    """Discord message IDs are snowflakes that encode creation time, so they
+    give a reliable chronological order even when a timestamp didn't parse."""
     try:
-        return datetime.strptime(ts_str, "%m/%d/%Y %I:%M %p")
-    except (ValueError, TypeError):
-        return None
+        return int(m["message_id"])
+    except (TypeError, ValueError, KeyError):
+        return 0
 
 
 def main():
@@ -116,7 +147,10 @@ def main():
 
     for m in messages:
         m["dt"] = parse_timestamp(m["timestamp_str"])
-    messages.sort(key=lambda m: m["dt"] or datetime.min)
+    messages.sort(key=message_sort_key)
+    unparsed = sum(1 for m in messages if m["dt"] is None)
+    if unparsed:
+        print(f"Warning: {unparsed} timestamps didn't match TIMESTAMP_FORMATS")
 
     print(f"\nTotal messages parsed: {len(messages)}")
 
