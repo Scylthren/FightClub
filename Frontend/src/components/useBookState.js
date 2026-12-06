@@ -1,16 +1,15 @@
-import { useCallback, useEffect, useState } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { useCallback, useEffect } from "react";
+import { useLocation, useNavigate, useParams } from "react-router-dom";
 
-// The URL is the single source of truth for which channel/page is open:
-//   #/                      -> closed (or table of contents, see `tocOpen`)
+// The URL is the single source of truth for what the book shows:
+//   #/                      -> closed
+//   #/contents              -> open on the table of contents
 //   #/book/:channelId/:page -> reading that page
-// The only local state is whether the cover is open on the table of contents,
-// which isn't worth a URL of its own.
 // `channels` is the index ([{ id, name, pageCount }]) or null while loading.
 export function useBookState(channels) {
   const { channelId, pageIndex: rawPage } = useParams();
   const navigate = useNavigate();
-  const [tocOpen, setTocOpen] = useState(false);
+  const { pathname } = useLocation();
 
   const channel = channelId ? channels?.find((c) => c.id === channelId) ?? null : null;
   const pageCount = channel?.pageCount ?? 0;
@@ -22,8 +21,7 @@ export function useBookState(channels) {
   useEffect(() => {
     if (!channelId || !channels) return;
     if (!channel) {
-      setTocOpen(true);
-      navigate("/", { replace: true });
+      navigate("/contents", { replace: true });
       return;
     }
     const clamped = Math.min(Math.max(pageIndex, 0), Math.max(pageCount - 1, 0));
@@ -32,17 +30,13 @@ export function useBookState(channels) {
     }
   }, [channelId, channels, channel, pageCount, pageIndex, rawPage, navigate]);
 
-  const status = channel ? "page" : tocOpen ? "toc" : "closed";
+  // While an unknown channel is being redirected, show the contents rather
+  // than flashing the closed book.
+  const unknownChannel = Boolean(channelId && channels && !channel);
+  const status = channel ? "page" : pathname === "/contents" || unknownChannel ? "toc" : "closed";
 
-  const openToc = useCallback(() => {
-    setTocOpen(true);
-    if (channelId) navigate("/");
-  }, [channelId, navigate]);
-
-  const close = useCallback(() => {
-    setTocOpen(false);
-    if (channelId) navigate("/");
-  }, [channelId, navigate]);
+  const openToc = useCallback(() => navigate("/contents"), [navigate]);
+  const close = useCallback(() => navigate("/"), [navigate]);
 
   const goChannel = useCallback((id) => navigate(`/book/${id}/0`), [navigate]);
 

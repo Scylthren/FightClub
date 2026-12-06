@@ -7,6 +7,7 @@ export default function App() {
       <main className="app-main">
         <Routes>
           <Route path="/" element={<Chronicle />} />
+          <Route path="/contents" element={<Chronicle />} />
           <Route path="/book/:channelId/:pageIndex?" element={<Chronicle />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>

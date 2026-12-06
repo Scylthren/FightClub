@@ -10,6 +10,7 @@ import { useFrontCoverTexture } from '../textures/useFrontCoverTexture.js';
 import { useFontReady } from '../textures/useFontReady.js';
 import { COVER_FONT } from '../textures/fonts.js';
 import { useDisposable } from '../useDisposable.js';
+import { Endpaper } from './endpaper.jsx';
 
 const COVER_FONT_SPECS = [`64px ${COVER_FONT}`];
 
@@ -40,6 +41,7 @@ export function FrontCover({ title, author, rotation, onClick }) {
         onPointerOver={() => (document.body.style.cursor = 'pointer')}
         onPointerOut={() => (document.body.style.cursor = '')}
       />
+      <Endpaper position={[Width / 2, 0, -0.002]} />
     </animated.group>
   );
 }
