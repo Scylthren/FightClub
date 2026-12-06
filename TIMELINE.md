@@ -35,6 +35,8 @@ The full plan is in `~/.claude/plans/take-a-look-through-stateful-badger.md`.
 | D9 | Raw exports already in git history | **Removed from history and force-pushed** | Keeps other players' raw data out of the repo. |
 | D10 | Commit `Frontend/public/data/`? | **No: gitignored; deploy with `--no-history`** | Avoids re-committing big JSON on every rerun and keeps the published data out of permanent history. |
 | D11 | Workflow going forward | **One PR per plan step** | Keeps each review small and each step buildable on its own. |
+| D12 | Repo visibility | **Made public** | GitHub Pages hosting. |
+| D13 | PR #1 still exposed the raw exports publicly | **Deleted and recreated the repo** | Repo owners can't delete GitHub's hidden PR references (`refs/pull/*`). Recreating closed the exposure in minutes instead of waiting days for GitHub Support. |
 
 ### 3. Work completed
 
@@ -47,16 +49,18 @@ The full plan is in `~/.claude/plans/take-a-look-through-stateful-badger.md`.
 | Git hygiene | Gitignored the raw exports, intermediates, config and generated data. Rewrote the history of `main` and `book-redesign`; the PR #1 merge commit was rebuilt on the cleaned history. Force-pushed with lease. Ran gc on the local repo. |
 | Infra | Added `package-lock.json`, ESLint (`npm run lint`), and `gh-pages` deploy with `--no-history`. The leak check runs before every build. `node:20-slim` image; `requirements.txt`. The compose file mounts the data output folder. |
 | Cleanup | Removed `Navbar`, `Buttons`, `CoverText`, dead CSS, and the `react-markdown`, `react-modal` and `react-use` dependencies. |
-| Delivery | Commit `94b13ee` on `book-redesign`, opened as [PR #2](https://github.com/Scylthren/FightClub/pull/2) into `main`. |
+| Delivery | Commit `94b13ee` on `book-redesign` went into `main` via PR #2, merged as `dac4133`. `TIMELINE.md` was added in the same PR. |
+| Hosting | Enabled GitHub Pages from `gh-pages` and made the repo public. |
+| Leak fix | Found that PR #1's hidden reference still served the raw `messages.json` publicly. Scanned every local branch, including the deployed `gh-pages` data, for raw files and Discord tags/IDs: all clean. Bundled a backup, deleted the repo, recreated it as public, and pushed only `main`, `book-redesign` and `gh-pages`. Confirmed the old commit no longer exists and the site and data return 200. The PR #1 and #2 pages were lost; all code and commits were kept. |
 
 **Verified:** `npm run lint`, `npm run build` (including the leak check), and `prepare_data.py` on the real exports.
 
 ### 4. Still open
-- [ ] **Browser checks for PR #2.** Waiting on Claude Code connecting to the Chrome extension (`/chrome`).
+- [ ] **Browser checks** (originally listed on PR #2), to run against `main`. Waiting on Claude Code connecting to the Chrome extension (`/chrome`).
   - [ ] cover → contents → channel → prev/next updates the URL → refresh keeps the page → close returns to `#/`
   - [ ] `#/book/nope/99` falls back to the contents
   - [ ] Visuals: Zeyada label on the cover, no z-fighting on the back cover, cloth shading on the spine
-- [ ] Merge PR #2.
-- [ ] Optional: ask GitHub Support to purge cached views and PR refs that still point at the pre-rewrite commits (PR #1).
-- [ ] Delete the pre-rewrite backup in the Claude scratchpad once you're satisfied with the result.
+- [x] Merge PR #2.
+- [x] Remove the pre-rewrite commits from GitHub (done by recreating the repo, D13).
+- [ ] Delete the backups in the Claude scratchpad; `repo-before-rewrite.bundle` and `worktree.tgz` still contain raw data.
 - [ ] Later: narrow the channel list if wanted (D7), and split the large three.js bundle (~1 MB).
