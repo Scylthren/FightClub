@@ -11,7 +11,7 @@ import { PagePool } from "./parts/pagePool";
 
 // How strongly the book follows the pointer. Reading needs a nearly still book,
 // otherwise the HTML page drifts away from the cursor you're clicking with.
-const TILT_CLOSED = 1;
+const TILT_CLOSED = 0.35; // a gentle sway; at 1 the book turned edge-on near the screen edges
 const TILT_OPEN = 0.12;
 
 export function BookScene({ status, channels, page, pageIndex, loading, actions }) {
