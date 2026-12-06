@@ -2,6 +2,10 @@ import pandas as pd
 import json
 import re
 
+# Author tags live in the gitignored prepare_config.json (see prepare_config.example.json).
+with open("prepare_config.json", encoding="utf-8") as f:
+    CONFIG = json.load(f)
+
 def clean_discord_data(df):
 
     # Make sure messages are strings
@@ -22,7 +26,7 @@ def clean_discord_data(df):
     )
 
     # Remove unwanted authors
-    authors_to_remove = {"Avrae#6944"}
+    authors_to_remove = set(CONFIG.get("exclude_authors", []))
 
     df = df[~df["author_tag"].isin(authors_to_remove)]
 
@@ -44,15 +48,7 @@ with open("messages.json") as f:
 df = pd.DataFrame(messages)
 df = clean_discord_data(df)
 
-author_mapping = {
-    "P4R5IV41#4381": "Kharis",
-    "WisdomsChild#7984": "Reyna",
-    "l2flee#1549" : "Uru",
-    "Rabbit's Burrow#6531": "Gale",
-    "shadow914#9114": "Nheela",
-    "Rurik Dankil#2189" : "Rurik",
-    "overlyactivetomato#0515": "DM"
-}
+author_mapping = CONFIG["authors"]
 df["author_tag"] = df["author_tag"].replace(author_mapping)
 
 print(df.columns)

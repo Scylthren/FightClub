@@ -1,0 +1,10 @@
+{
+  "_comment": "Copy to prepare_config.json (gitignored). Keys are Discord author tags (username#1234).",
+  "authors": {
+    "player-one#0001": "Kharis",
+    "player-two#0002": "Reyna",
+    "the-dm#0003": "DM"
+  },
+  "exclude_authors": ["Avrae#6944"],
+  "channels": {}
+}

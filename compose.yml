@@ -5,10 +5,12 @@ services:
       dockerfile: Dockerfile
     volumes:
       - ./Production:/app
+      # prepare_data.py writes to ../Frontend/public/data relative to /app
+      - ./Frontend/public/data:/Frontend/public/data
     stdin_open: true
     tty: true
   app:
-    build: 
+    build:
       context: ./Frontend
       dockerfile: Dockerfile
     ports:

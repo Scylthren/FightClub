@@ -2,9 +2,10 @@
 import { useThree } from "@react-three/fiber";
 import { useMemo } from "react";
 import * as THREE from "three";
-import { FONT_FAMILY3 } from "./fonts.js";
+import { COVER_FONT } from "./fonts.js";
 import { drawMarble } from "./marble.js";
 import { drawSpineBinding } from "./coverbinding.js";
+import { useDisposable } from "../useDisposable.js";
 
 function drawLabel(ctx, width, height, title, author, fontFamily) {
   const labelW = width * 0.55;
@@ -22,7 +23,8 @@ function drawLabel(ctx, width, height, title, author, fontFamily) {
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
 
-  ctx.font = `bold ${Math.floor(labelH * 0.22)}px ${fontFamily}`;
+  // No bold: the script fonts only ship a regular weight (bold gets faux-synthesized).
+  ctx.font = `${Math.floor(labelH * 0.22)}px ${fontFamily}`;
   ctx.fillText(title, width / 2, labelY + labelH * 0.4);
 
   ctx.font = `${Math.floor(labelH * 0.14)}px ${fontFamily}`;
@@ -36,7 +38,7 @@ const FRONT_SEED = 42;
 export const useFrontCoverTexture = (title, author, fontReady) => {
   const { gl } = useThree();
 
-  return useMemo(() => {
+  return useDisposable(useMemo(() => {
     const width = 1024, height = 1024;
     const canvas = document.createElement("canvas");
     canvas.width = width;
@@ -45,12 +47,14 @@ export const useFrontCoverTexture = (title, author, fontReady) => {
 
     drawMarble(ctx, width, height, FRONT_SEED);
     drawSpineBinding(ctx, width, height, 0.08, 'left');
-    drawLabel(ctx, width, height, title, author, FONT_FAMILY3);
+    drawLabel(ctx, width, height, title, author, COVER_FONT);
 
     const texture = new THREE.CanvasTexture(canvas);
     texture.colorSpace = THREE.SRGBColorSpace;
     texture.anisotropy = gl.capabilities.getMaxAnisotropy();
     texture.needsUpdate = true;
     return texture;
-  }, [gl, title, author, fontReady]);
+    // fontReady isn't read inside, but flipping it must redraw the label once the font exists.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [gl, title, author, fontReady]));
 };
