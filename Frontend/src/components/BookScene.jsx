@@ -30,18 +30,18 @@ export function BookScene({ state, dispatch, channels }) {
   bookRef.current.rotation.y = THREE.MathUtils.lerp(bookRef.current.rotation.y, targetY, 0.08);
   bookRef.current.rotation.x = THREE.MathUtils.lerp(bookRef.current.rotation.x, targetX, 0.08);
 
-    // const targetZ = zoomed ? 3 : 5;
-    // camera.position.z = THREE.MathUtils.lerp(camera.position.z, targetZ, 0.08);
   });
 
   return (
     <group ref={bookRef} position={[-1, 0, 0]}>
-      <FrontCover
+      <FrontCover 
+        title = {"The Seven"}
+        author = {"Himmothy"}
         rotation={coverRotation}
         onClick={() => dispatch({ type: state.status === "closed" ? "OPEN_TOC" : "CLOSE" })}
       />
       {state.status === "closed" && <ClosedPage />}
-      <Spine title={channel?.name} author="..." />
+      <Spine  />
       <BackCover />
       <PagePool status={state.status} />
       <BookOverlay

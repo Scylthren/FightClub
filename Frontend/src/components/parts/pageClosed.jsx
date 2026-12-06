@@ -1,4 +1,4 @@
-import { Width, Height } from '../bookGeometry';
+import { Width, Height } from '../geometry/bookGeometry';
 import { useClosedMaterials } from '../materials/useClosedMaterial.jsx';
 
 

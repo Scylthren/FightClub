@@ -9,15 +9,15 @@ export function createPageTexture(gl) {
   canvas.height = 1024;
   const context = canvas.getContext("2d");
 
-  const paperPalette = ["#f4efe6", "#efe4d1", "#e8dcc0", "#f7f2ea"];
+  const paperPalette = ["#fffef9", "#faf9f3", "#f6f6f0", "#ffffff"];
   const base = paperPalette[Math.floor(Math.random() * paperPalette.length)];
   context.fillStyle = base;
   context.fillRect(0, 0, canvas.width, canvas.height);
 
   for (let x = 0; x < canvas.width; x += 4) {
-    const shade = Math.random() > 0.5 ? "#d9cdb6" : "#c9b99d";
+    const shade = Math.random() > 0.5 ? "#dfe1dc" : "#cfd3ce";
     context.strokeStyle = shade;
-    context.globalAlpha = 0.12 + Math.random() * 0.25;
+    context.globalAlpha = 0.06 + Math.random() * 0.1;
     context.beginPath();
     context.moveTo(x, 0);
     context.lineTo(x, canvas.height);
@@ -25,9 +25,9 @@ export function createPageTexture(gl) {
   }
 
   for (let i = 0; i < canvas.height; i += 10) {
-    const tone = Math.random() > 0.5 ? "#d8c8a5" : "#c7b99a";
+    const tone = Math.random() > 0.5 ? "#e1e3de" : "#d2d5d0";
     context.strokeStyle = tone;
-    context.globalAlpha = 0.18 + Math.random() * 0.35;
+    context.globalAlpha = 0.08 + Math.random() * 0.14;
     const jitter = Math.random() * 2;
     context.beginPath();
     context.moveTo(0, i + jitter);

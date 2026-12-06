@@ -1,60 +1,55 @@
+// useSpineTexture.js
 import { useThree } from "@react-three/fiber";
 import { useMemo } from "react";
 import * as THREE from "three";
-import { FONT_FAMILY, FONT_FAMILY2 } from "./fonts.js";
 
-export const useSpineTexture = (title, author, fontReady) => {
-    const { gl } = useThree();
+// Generates a small tileable canvas encoding a woven-cloth bump pattern.
+// Used for normalMap/roughnessMap only — never as `map`, so material color stays black.
+function createWeaveCanvas(size = 64) {
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = size;
+  const ctx = canvas.getContext("2d");
 
-    return useMemo(() => {
-        const canvas = document.createElement("canvas");
-        canvas.width = 128;
-        canvas.height = 1024;
-        const context = canvas.getContext("2d");
+  // Base mid-gray = "neutral" bump height
+  ctx.fillStyle = "#808080";
+  ctx.fillRect(0, 0, size, size);
 
-        context.fillStyle = "#8d5b3d";
-        context.fillRect(0, 0, canvas.width, canvas.height);
+  // Alternating light/dark threads, offset per row to fake over-under weave
+  const threadWidth = 4;
+  for (let y = 0; y < size; y += threadWidth) {
+    const rowOffset = (y / threadWidth) % 2 === 0 ? 0 : threadWidth / 2;
+    for (let x = -threadWidth; x < size + threadWidth; x += threadWidth * 2) {
+      ctx.fillStyle = "#6e6e6e";
+      ctx.fillRect(x + rowOffset, y, threadWidth, threadWidth);
+      ctx.fillStyle = "#969696";
+      ctx.fillRect(x + rowOffset + threadWidth, y, threadWidth, threadWidth);
+    }
+  }
 
-        context.save();
-        context.translate(canvas.width / 2, canvas.height / 2);
-        context.rotate(Math.PI / 2);
-        //context.textAlign = "center";
-        context.textBaseline = "middle";
-        context.fillStyle = "#f5e9d9";
+  // Light noise on top so it's not perfectly regular
+  const imageData = ctx.getImageData(0, 0, size, size);
+  const data = imageData.data;
+  for (let i = 0; i < data.length; i += 4) {
+    const n = (Math.random() - 0.5) * 20;
+    data[i] += n;
+    data[i + 1] += n;
+    data[i + 2] += n;
+  }
+  ctx.putImageData(imageData, 0, 0);
 
-        const titleFont = `70px ${FONT_FAMILY}`;
-        const authorFont = `30px ${FONT_FAMILY2}`;
-        const separator = "                           ";
-
-        context.font = titleFont;
-        const titleWidth = context.measureText(title).width;
-
-        context.font = authorFont;
-        const authorWidth = context.measureText(author).width;
-        const separatorWidth = context.measureText(separator).width;
-        
-        const totalWidth = titleWidth + separatorWidth + authorWidth;
-        let cursorX = -totalWidth / 2;
-
-        context.textAlign = "left";
-
-        context.font = authorFont;
-        context.fillText(author, cursorX, 0);
-        cursorX += authorWidth;
-        context.fillText(separator, cursorX, 0);
-        cursorX += separatorWidth;
-
-        context.font = titleFont;
-        context.fillText(title, cursorX, 0);
-        cursorX += titleWidth;
-
-        context.restore();
-        
-        const spineTexture = new THREE.CanvasTexture(canvas);
-        spineTexture.colorSpace = THREE.SRGBColorSpace;
-        spineTexture.anisotropy = gl.capabilities.getMaxAnisotropy();
-        spineTexture.needsUpdate = true;
-
-        return spineTexture;
-    }, [gl, title, author, fontReady]);
+  return canvas;
 }
+
+export const useSpineTexture = (repeatX = 40, repeatY = 60) => {
+  const { gl } = useThree();
+
+  return useMemo(() => {
+    const canvas = createWeaveCanvas();
+    const texture = new THREE.CanvasTexture(canvas);
+    texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
+    texture.repeat.set(repeatX, repeatY);
+    texture.anisotropy = gl.capabilities.getMaxAnisotropy();
+    texture.needsUpdate = true;
+    return texture;
+  }, [gl, repeatX, repeatY]);
+};
