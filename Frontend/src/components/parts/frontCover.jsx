@@ -17,7 +17,10 @@ const COVER_FONT_SPECS = [`64px ${COVER_FONT}`];
 // `rotation` is a react-spring value (radians about Y). The outer group sits on
 // the spine edge (x = 0) so the cover swings open around its hinge instead of
 // its centre.
-export function FrontCover({ title, author, rotation, onClick }) {
+// `children` ride on the inside of the cover as it swings: they're given in
+// the frame the cover has when lying open flat (relative to the hinge), which
+// is how the left page stack opens and closes with it.
+export function FrontCover({ title, author, rotation, onClick, children }) {
   const fontReady = useFontReady(COVER_FONT_SPECS);
   const coverTexture = useFrontCoverTexture(title, author, fontReady);
   const coverMaterial = useDisposable(useCoverMaterial(coverTexture));
@@ -45,6 +48,7 @@ export function FrontCover({ title, author, rotation, onClick }) {
         onPointerOut={() => (document.body.style.cursor = '')}
       />
       <Endpaper position={[Width / 2, 0, -0.002]} />
+      <group rotation-y={Math.PI}>{children}</group>
     </animated.group>
   );
 }

@@ -1,14 +1,17 @@
+import { animated } from "@react-spring/three";
 import { useLeafTexture } from "./useLeafTexture.js";
 import { LEAF_Z, PAGE_HEIGHT, PAGE_WIDTH } from "./leafGeometry.js";
 
 // One page of the open spread: a paper plane with its text drawn into a
 // texture. Pointer events stop here so they never reach the covers beneath.
-export function Leaf({ x, leaf, fontsReady, onClickUv, onHoverUv }) {
+// `z` may be a number or a react-spring value (defaults to the open surface).
+export function Leaf({ x, z = LEAF_Z + 0.001, leaf, fontsReady, onClickUv, onHoverUv }) {
   const texture = useLeafTexture(leaf.key, leaf.content, fontsReady);
 
   return (
-    <mesh
-      position={[x, 0, LEAF_Z + 0.001]}
+    <animated.mesh
+      position-x={x}
+      position-z={z}
       onClick={(e) => {
         e.stopPropagation();
         onClickUv?.(e.uv, texture.userData.meta);
@@ -21,6 +24,6 @@ export function Leaf({ x, leaf, fontsReady, onClickUv, onHoverUv }) {
     >
       <planeGeometry args={[PAGE_WIDTH, PAGE_HEIGHT]} />
       <meshStandardMaterial map={texture} roughness={1} />
-    </mesh>
+    </animated.mesh>
   );
 }

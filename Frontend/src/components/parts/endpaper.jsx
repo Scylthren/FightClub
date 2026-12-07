@@ -10,9 +10,10 @@ import { useDisposable } from '../useDisposable.js';
 // Paper glued to the inside of the front cover. The extruded cover's inner
 // face shares the outer face's planar UVs, so without this the front label
 // shows through mirrored when the book is open. The sheet faces +z like the
-// cover's shape; we only ever see it from behind (from the pages' side), so it
-// renders BackSide.
-export function Endpaper({ position }) {
+// cover's shape. On the front cover we only ever see it from behind (from the
+// pages' side), so it renders BackSide by default; the back cover's endpaper
+// faces the reader directly and passes FrontSide.
+export function Endpaper({ position, side = THREE.BackSide }) {
   const { gl } = useThree();
   const texture = useDisposable(useMemo(() => createPageTexture(gl), [gl]));
   const material = useDisposable(useMemo(
@@ -20,9 +21,9 @@ export function Endpaper({ position }) {
       map: texture,
       color: '#ece4d3',
       roughness: 1,
-      side: THREE.BackSide,
+      side,
     }),
-    [texture]
+    [texture, side]
   ));
   const geometry = useDisposable(useMemo(() => {
     const geo = new THREE.ShapeGeometry(
