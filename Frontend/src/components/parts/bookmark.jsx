@@ -27,7 +27,9 @@ function ribbonShape() {
   return s;
 }
 
-export function Bookmark({ visible, onClick }) {
+// `z` (a react-spring value) follows the top of the right-hand pages, so the
+// ribbon stays tucked under the paper while the book opens.
+export function Bookmark({ visible, onClick, z = LEAF_Z - 0.0005 }) {
   const [hovered, setHovered] = useState(false);
   const geometry = useDisposable(useMemo(() => new THREE.ShapeGeometry(ribbonShape()), []));
   const material = useDisposable(useMemo(
@@ -44,10 +46,9 @@ export function Bookmark({ visible, onClick }) {
     <animated.mesh
       position-x={X}
       position-y={y}
-      position-z={LEAF_Z - 0.0005}
+      position-z={z}
       geometry={geometry}
       material={material}
-      visible={true}
       onClick={(e) => {
         e.stopPropagation();
         if (visible) onClick?.();

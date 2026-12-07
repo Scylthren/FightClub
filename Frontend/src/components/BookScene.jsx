@@ -1,23 +1,29 @@
 import { useCallback, useRef, useState } from "react";
-import { useSpring } from "@react-spring/three";
+import { animated, useSpring } from "@react-spring/three";
 import { useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import { Spine } from "./parts/spine";
 import { FrontCover } from "./parts/frontCover";
-import { ClosedPage } from "./parts/pageClosed";
-import { BackCover } from "./parts/backCover";
-import { PageBlocks } from "./parts/pageBlocks.jsx";
+import { BackCover, BACK_COVER_CLOSED_Z } from "./parts/backCover";
+import { CLOSED_PAGES_TOP, LeftStack, OPEN_COVER_TOP, RightStack } from "./parts/pageBlocks.jsx";
+import { Depth, EXTRUDE_SETTINGS } from "./geometry/bookGeometry.js";
 import { Bookmark } from "./parts/bookmark.jsx";
 import { BookControls } from "./bookControls.jsx";
 import { Leaf } from "./pages/leaf.jsx";
 import { useSpread } from "./pages/useSpread.js";
 import { LEAF_FONTS, uvToLeafPx } from "./pages/drawLeaf.js";
-import { LEFT_X, RIGHT_X } from "./pages/leafGeometry.js";
+import { LEAF_Z, LEFT_X, RIGHT_X } from "./pages/leafGeometry.js";
 import { useFontReady } from "./textures/useFontReady.js";
+import { useBookCamera } from "./useBookCamera.js";
 
 // How strongly the book follows the pointer. Reading needs a nearly still book.
 const TILT_CLOSED = 0.35; // a gentle sway; at 1 the book turned edge-on near the screen edges
-const TILT_OPEN = 0.12;
+const TILT_OPEN = 0.05; // the camera is closer when open, so keep the pages steady
+
+const BLANK_SPREAD = {
+  left: { key: "blank:left", content: { kind: "blank" } },
+  right: { key: "blank:right", content: { kind: "blank" } },
+};
 
 const TITLE = "The Seven";
 const AUTHOR = "Himmothy";
@@ -48,11 +54,25 @@ export function BookScene({ book, channels, pages, loading }) {
     author: AUTHOR,
   });
 
-  const { coverRotation } = useSpring({
-    // Open flat, so the inside of the cover carries the left page.
+  // Closed, the book sits at x = -1 so the cover is centred; open, it slides
+  // so the spine is in the middle, while the cover swings flat (the inside of
+  // the cover carries the left page) and the camera moves in.
+  // While the cover closes, keep showing the spread it's closing over.
+  const lastSpread = useRef(null);
+  if (spread) lastSpread.current = spread;
+  const shown = spread ?? lastSpread.current ?? BLANK_SPREAD;
+
+  const { coverRotation, bookX, backZ, pagesTop } = useSpring({
     coverRotation: isClosed ? 0 : -Math.PI,
+    bookX: isClosed ? -1 : 0,
+    // Open flat, the back cover rises level with the open front cover.
+    backZ: isClosed ? BACK_COVER_CLOSED_Z : OPEN_COVER_TOP - EXTRUDE_SETTINGS.depth,
+    // Top of the right-hand pages: tucked under the closed cover, or level with
+    // the left-hand pages when open.
+    pagesTop: isClosed ? CLOSED_PAGES_TOP : LEAF_Z,
     config: { tension: 120, friction: 20 },
   });
+  useBookCamera(!isClosed);
 
   useFrame(() => {
     if (!bookRef.current) return;
@@ -85,38 +105,46 @@ export function BookScene({ book, channels, pages, loading }) {
   const isToc = status === "toc";
 
   return (
-    <group ref={bookRef} position={[-1, 0, 0]}>
-      <FrontCover
-        title={TITLE}
-        author={AUTHOR}
-        rotation={coverRotation}
-        onClick={isClosed ? actions.openToc : undefined}
-      />
-      {isClosed && <ClosedPage />}
-      <Spine />
-      <BackCover />
-      {!isClosed && spread && (
-        <>
-          <PageBlocks />
-          <Leaf x={LEFT_X} leaf={spread.left} fontsReady={fontsReady} />
-          <Leaf
-            x={RIGHT_X}
-            leaf={spread.right}
-            fontsReady={fontsReady}
-            onClickUv={isToc ? onTocClick : undefined}
-            onHoverUv={isToc ? onTocHover : undefined}
-          />
-          <Bookmark visible={status === "page"} onClick={actions.openToc} />
-          <BookControls
-            status={status}
-            hasPrev={hasPrev}
-            hasNext={hasNext}
-            onPrev={() => actions.turnPage(-1)}
-            onNext={() => actions.turnPage(1)}
-            onClose={actions.close}
-          />
-        </>
-      )}
-    </group>
+    <animated.group position-x={bookX}>
+      <group ref={bookRef}>
+        <FrontCover
+          title={TITLE}
+          author={AUTHOR}
+          rotation={coverRotation}
+          onClick={isClosed ? actions.openToc : undefined}
+        >
+          <LeftStack />
+          <Leaf x={LEFT_X} z={LEAF_Z + 0.001 - Depth / 2} leaf={shown.left} fontsReady={fontsReady} />
+        </FrontCover>
+        <Spine />
+        <BackCover z={backZ} />
+        <RightStack bottom={backZ.to((z) => z + EXTRUDE_SETTINGS.depth)} top={pagesTop} />
+        <Leaf
+          x={RIGHT_X}
+          z={pagesTop.to((t) => t + 0.001)}
+          leaf={shown.right}
+          fontsReady={fontsReady}
+          onClickUv={isToc ? onTocClick : undefined}
+          onHoverUv={isToc ? onTocHover : undefined}
+        />
+        {!isClosed && (
+          <>
+            <Bookmark
+              visible={status === "page"}
+              onClick={actions.openToc}
+              z={pagesTop.to((t) => t - 0.0005)}
+            />
+            <BookControls
+              status={status}
+              hasPrev={hasPrev}
+              hasNext={hasNext}
+              onPrev={() => actions.turnPage(-1)}
+              onNext={() => actions.turnPage(1)}
+              onClose={actions.close}
+            />
+          </>
+        )}
+      </group>
+    </animated.group>
   );
 }
