@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { useLeafTexture } from "./useLeafTexture.js";
+import { paperMaterial } from "./leaf.jsx";
 import { LEAF_Z, PAGE_HEIGHT, PAGE_WIDTH, RIGHT_X } from "./leafGeometry.js";
 
 // A page being turned: a sheet hinged at the spine that curls like paper as it
@@ -107,10 +108,10 @@ export function TurningSheet({ turnId, dir, front, back, fontsReady, onDone }) {
   return (
     <group>
       <mesh geometry={geometry}>
-        <meshStandardMaterial map={frontTex} roughness={1} side={THREE.FrontSide} />
+        <meshStandardMaterial {...paperMaterial(frontTex, { side: THREE.FrontSide, emissiveIntensity: 0.6 })} />
       </mesh>
       <mesh geometry={geometry}>
-        <meshStandardMaterial map={backTex} roughness={1} side={THREE.BackSide} />
+        <meshStandardMaterial {...paperMaterial(backTex, { side: THREE.BackSide, emissiveIntensity: 0.6 })} />
       </mesh>
     </group>
   );

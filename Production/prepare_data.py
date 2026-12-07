@@ -48,18 +48,15 @@ from pipeline_common import (
 
 DEFAULT_OUT = os.path.join(HERE, "..", "Frontend", "public", "data")
 
-# Page layout comes from the same file the frontend uses to lay out a leaf.
-# Pagination estimates wrapped lines rather than characters, so chat full of
-# short lines doesn't overflow the page.
+# Page layout comes from the same file the frontend draws a page with: a
+# composition-notebook page with a fixed number of ruled lines. Every wrapped
+# line of text takes one rule (speakers' names go in the margin, so they cost
+# nothing), so pagination counts lines rather than characters.
 LAYOUT_PATH = os.path.join(HERE, "..", "Frontend", "src", "components", "pages", "leafLayout.json")
 with open(LAYOUT_PATH, encoding="utf-8") as _f:
     LAYOUT = json.load(_f)
 
-PAGE_PX = (LAYOUT["leafHeightUnits"] * LAYOUT["pxPerUnit"] - LAYOUT["paddingTop"] - LAYOUT["paddingBottom"]
-           - LAYOUT["pageNumberPx"]) * LAYOUT["safety"]
-LINE_PX = LAYOUT["bodyFontPx"] * LAYOUT["bodyLineHeight"]
-WHO_PX = LAYOUT["whoLinePx"]
-GAP_PX = LAYOUT["entryGapPx"]
+LINES_PER_PAGE = LAYOUT["linesPerPage"]
 CHARS_PER_LINE = LAYOUT["charsPerLine"]
 MIN_LINES = LAYOUT["minLines"]
 
@@ -85,22 +82,21 @@ def join_lines(lines):
 
 
 def paginate(entries):
-    """Fill pages by estimated height; long entries continue onto the next page."""
-    pages, page, used = [], [], 0.0
+    """Fill each page's ruled lines; long entries continue onto the next page."""
+    pages, page, used = [], [], 0
     for entry in entries:
         lines = wrap_lines(entry["text"])
         while lines:
-            gap = GAP_PX if page else 0
-            fit = int((PAGE_PX - used - gap - WHO_PX) // LINE_PX)
-            if page and fit < min(MIN_LINES, len(lines)):
+            free = LINES_PER_PAGE - used
+            if page and free < min(MIN_LINES, len(lines)):
                 pages.append(page)
-                page, used = [], 0.0
+                page, used = [], 0
                 continue
-            take, lines = lines[:max(fit, 1)], lines[max(fit, 1):]
+            take, lines = lines[:free], lines[free:]
             text = join_lines(take)
             if text:
                 page.append({"who": entry["who"], "text": text})
-                used += gap + WHO_PX + len(take) * LINE_PX
+                used += len(take)
     if page:
         pages.append(page)
     return pages
