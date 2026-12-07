@@ -1,4 +1,4 @@
-import { useCallback, useReducer, useRef, useState } from "react";
+import { useCallback, useEffect, useReducer, useRef, useState } from "react";
 import { animated, useSpring } from "@react-spring/three";
 import { useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
@@ -11,6 +11,7 @@ import { Bookmark } from "./parts/bookmark.jsx";
 import { BookControls } from "./bookControls.jsx";
 import { Leaf } from "./pages/leaf.jsx";
 import { TurningSheet } from "./pages/turningSheet.jsx";
+import { TocHighlight } from "./pages/tocHighlight.jsx";
 import { useSpread } from "./pages/useSpread.js";
 import { LEAF_FONTS, uvToLeafPx } from "./pages/drawLeaf.js";
 import { LEAF_Z, LEFT_X, RIGHT_X } from "./pages/leafGeometry.js";
@@ -43,13 +44,19 @@ function rowAt(uv, meta) {
   return meta.rows.find((r) => y >= r.y0 && y < r.y1) ?? null;
 }
 
-export function BookScene({ book, channels, pages, loading }) {
+export function BookScene({ book, channels, pages, loading, error }) {
   const { status, channel, pageIndex, hasPrev, hasNext, actions } = book;
   const bookRef = useRef();
   const { pointer } = useThree();
   const isClosed = status === "closed";
   const fontsReady = useFontReady(LEAF_FONTS);
   const [tocHover, setTocHover] = useState(null);
+  // Leaving a state (closing, turning to a channel) can skip the pointer-out
+  // that would reset these, so reset them whenever the book changes state.
+  useEffect(() => {
+    setTocHover(null);
+    document.body.style.cursor = "";
+  }, [status, channel?.id, pageIndex]);
 
   const spread = useSpread({
     status,
@@ -58,7 +65,7 @@ export function BookScene({ book, channels, pages, loading }) {
     pages,
     pageIndex,
     loading,
-    tocHover: status === "toc" ? tocHover : null,
+    error,
     title: TITLE,
     author: AUTHOR,
   });
@@ -133,7 +140,7 @@ export function BookScene({ book, channels, pages, loading }) {
   // Contents page: hover highlights a row, click opens that channel.
   const onTocHover = useCallback((uv, meta) => {
     const row = rowAt(uv, meta);
-    setTocHover(row?.id ?? null);
+    setTocHover((prev) => (prev?.id === row?.id ? prev : row));
     document.body.style.cursor = row ? "pointer" : "";
   }, []);
   const onTocClick = useCallback(
@@ -171,6 +178,7 @@ export function BookScene({ book, channels, pages, loading }) {
           onClickUv={isToc && !turning ? onTocClick : undefined}
           onHoverUv={isToc && !turning ? onTocHover : undefined}
         />
+        {status === "toc" && tocHover && !turning && <TocHighlight row={tocHover} />}
         {turning && (
           <TurningSheet
             turnId={turning.id}
@@ -190,9 +198,9 @@ export function BookScene({ book, channels, pages, loading }) {
             />
             <BookControls
               status={status}
-              hidden={Boolean(turning)}
+              busy={Boolean(turning)}
               hasPrev={hasPrev}
-              hasNext={hasNext}
+              hasNext={hasNext && !error}
               onPrev={() => actions.turnPage(-1)}
               onNext={() => actions.turnPage(1)}
               onClose={actions.close}

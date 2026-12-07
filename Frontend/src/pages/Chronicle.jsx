@@ -4,13 +4,47 @@ import { BookScene } from "../components/BookScene.jsx";
 import { useBookState } from "../components/useBookState.js";
 import { useChannel, useChannelIndex } from "../data/useChronicleData.js";
 
-// The page text is drawn into WebGL textures, so screen readers and in-page
-// search get the open spread's text from this visually hidden copy.
+// The book is drawn in WebGL, so keyboard and screen-reader users get a plain
+// DOM version of what it offers: buttons to open the book, pick a channel and
+// go back to the contents (hidden until focused), and the open spread's text
+// (visually hidden, for screen readers and in-page search).
+function BookNav({ book, channels }) {
+  const { status, actions } = book;
+  return (
+    <nav className="book-a11y" aria-label="Book">
+      {status === "closed" && (
+        <button type="button" onClick={actions.openToc}>
+          Open the book
+        </button>
+      )}
+      {status === "toc" && (
+        <>
+          <h2>Contents</h2>
+          <ul>
+            {channels.map((c) => (
+              <li key={c.id}>
+                <button type="button" onClick={() => actions.goChannel(c.id)}>
+                  {c.name} <span>({c.pageCount} pages)</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+      {status === "page" && (
+        <button type="button" onClick={actions.openToc}>
+          Back to the contents
+        </button>
+      )}
+    </nav>
+  );
+}
+
 function SpreadText({ book, pages }) {
   if (book.status !== "page" || !pages) return null;
   const visible = [book.pageIndex, book.pageIndex + 1].filter((i) => pages[i]);
   return (
-    <article className="sr-only" aria-live="polite">
+    <article className="sr-only">
       <h2>
         {book.channel.name}, pages {visible.map((i) => i + 1).join("–")}
       </h2>
@@ -28,7 +62,7 @@ function SpreadText({ book, pages }) {
 export default function Chronicle() {
   const index = useChannelIndex();
   const book = useBookState(index);
-  const channelData = useChannel(book.channel?.id);
+  const channel = useChannel(book.channel?.id);
   const { status, actions } = book;
 
   // ← / → turn the pages, Esc closes the book.
@@ -57,11 +91,13 @@ export default function Chronicle() {
           <BookScene
             book={book}
             channels={index ?? []}
-            pages={channelData?.pages}
-            loading={status === "page" && !channelData}
+            pages={channel.data?.pages}
+            loading={status === "page" && !channel.data && !channel.error}
+            error={channel.error}
           />
         </Canvas>
-        <SpreadText book={book} pages={channelData?.pages} />
+        <BookNav book={book} channels={index ?? []} />
+        <SpreadText book={book} pages={channel.data?.pages} />
       </div>
     </>
   );
