@@ -178,7 +178,7 @@ export function BookScene({ book, channels, pages, loading, error }) {
           onClickUv={isToc && !turning ? onTocClick : undefined}
           onHoverUv={isToc && !turning ? onTocHover : undefined}
         />
-        {status === "toc" && tocHover && !turning && <TocHighlight row={tocHover} />}
+        {status === "toc" && tocHover && !turning && <TocHighlight row={tocHover} z={pagesTop.to((t) => t + 0.0015)} />}
         {turning && (
           <TurningSheet
             turnId={turning.id}

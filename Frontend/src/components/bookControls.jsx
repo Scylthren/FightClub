@@ -21,7 +21,9 @@ const Z = LEAF_Z + 0.01;
 // Buttons stay mounted while a page turns (or at the last spread) and are
 // marked aria-disabled instead, so keyboard focus isn't lost: a real
 // `disabled` attribute or unmounting would drop focus back to the page.
-function Corner({ position, label, className, onClick, inactive, children }) {
+// An arrow with nowhere to go (`end`) is also taken out of the Tab order; if it
+// already had focus it keeps it.
+function Corner({ position, label, className, onClick, inactive, end, children }) {
   return (
     <Html transform position={position} distanceFactor={HTML_DISTANCE_FACTOR} zIndexRange={[5, 0]}>
       <button
@@ -29,6 +31,7 @@ function Corner({ position, label, className, onClick, inactive, children }) {
         className={`leaf-btn ${className}`}
         aria-label={label}
         aria-disabled={inactive || undefined}
+        tabIndex={end ? -1 : undefined}
         title={label}
         onClick={(e) => {
           e.stopPropagation();
@@ -60,6 +63,7 @@ export function BookControls({ status, hasPrev, hasNext, onPrev, onNext, onClose
           label="Previous pages"
           className={`leaf-btn--arrow${hasPrev ? "" : " leaf-btn--end"}`}
           inactive={busy || !hasPrev}
+          end={!hasPrev}
           onClick={onPrev}
         >
           ‹
@@ -71,6 +75,7 @@ export function BookControls({ status, hasPrev, hasNext, onPrev, onNext, onClose
           label="Next pages"
           className={`leaf-btn--arrow${hasNext ? "" : " leaf-btn--end"}`}
           inactive={busy || !hasNext}
+          end={!hasNext}
           onClick={onNext}
         >
           ›

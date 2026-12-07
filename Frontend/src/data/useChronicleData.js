@@ -63,6 +63,11 @@ export function useChannel(id) {
     return () => { cancelled = true; };
   }, [id]);
 
-  if (!id || result?.id !== id) return { data: null, error: null };
+  if (!id) return { data: null, error: null };
+  if (result?.id !== id) {
+    // The effect hasn't caught up with a new id yet: use the cache if we can,
+    // so revisiting a channel doesn't flash "loading" for a frame.
+    return { data: channelCache.get(id) ?? null, error: null };
+  }
   return { data: result.data, error: result.error };
 }

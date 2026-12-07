@@ -90,6 +90,11 @@ button:focus-visible {
   opacity: 0;
 }
 
+/* ...unless it still has keyboard focus, so the focus ring isn't invisible. */
+.leaf-btn--end[aria-disabled="true"]:focus-visible {
+  opacity: 0.35;
+}
+
 .leaf-btn:not([aria-disabled="true"]):hover {
   color: var(--leaf-link-hover);
   background: rgba(181, 121, 46, 0.12);
