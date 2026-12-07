@@ -1,14 +1,48 @@
+import { useEffect } from "react";
 import { Canvas } from "@react-three/fiber";
 import { BookScene } from "../components/BookScene.jsx";
 import { useBookState } from "../components/useBookState.js";
 import { useChannel, useChannelIndex } from "../data/useChronicleData.js";
 
+// The page text is drawn into WebGL textures, so screen readers and in-page
+// search get the open spread's text from this visually hidden copy.
+function SpreadText({ book, pages }) {
+  if (book.status !== "page" || !pages) return null;
+  const visible = [book.pageIndex, book.pageIndex + 1].filter((i) => pages[i]);
+  return (
+    <article className="sr-only" aria-live="polite">
+      <h2>
+        {book.channel.name}, pages {visible.map((i) => i + 1).join("–")}
+      </h2>
+      {visible.flatMap((i) =>
+        pages[i].map((entry, j) => (
+          <p key={`${i}-${j}`}>
+            {entry.who}: {entry.text}
+          </p>
+        ))
+      )}
+    </article>
+  );
+}
+
 export default function Chronicle() {
   const index = useChannelIndex();
   const book = useBookState(index);
   const channelData = useChannel(book.channel?.id);
-  const { status, pageIndex, actions } = book;
-  const pageCount = book.channel?.pageCount ?? 0;
+  const { status, actions } = book;
+
+  // ← / → turn the pages, Esc closes the book.
+  useEffect(() => {
+    if (status === "closed") return undefined;
+    const onKey = (e) => {
+      if (e.target instanceof HTMLElement && e.target.closest("input, textarea")) return;
+      if (e.key === "ArrowRight" && book.hasNext) actions.turnPage(1);
+      else if (e.key === "ArrowLeft" && book.hasPrev) actions.turnPage(-1);
+      else if (e.key === "Escape") actions.close();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [status, book.hasNext, book.hasPrev, actions]);
 
   return (
     <>
@@ -21,31 +55,13 @@ export default function Chronicle() {
           <ambientLight intensity={1.2} color="#f6eeee" />
           <pointLight position={[3, 3, 3]} color="#ffcf9a" intensity={1.2} />
           <BookScene
-            status={status}
+            book={book}
             channels={index ?? []}
-            page={channelData?.pages?.[pageIndex]}
-            pageIndex={pageIndex}
+            pages={channelData?.pages}
             loading={status === "page" && !channelData}
-            actions={actions}
           />
         </Canvas>
-
-        {status !== "closed" && (
-          <nav className="book-controls" aria-label="Book navigation">
-            {status === "page" && (
-              <button onClick={() => actions.turnPage(-1)} disabled={pageIndex <= 0}>
-                ‹ prev
-              </button>
-            )}
-            {status === "page" && <button onClick={actions.openToc}>contents</button>}
-            <button onClick={actions.close}>close</button>
-            {status === "page" && (
-              <button onClick={() => actions.turnPage(1)} disabled={pageIndex >= pageCount - 1}>
-                next ›
-              </button>
-            )}
-          </nav>
-        )}
+        <SpreadText book={book} pages={channelData?.pages} />
       </div>
     </>
   );

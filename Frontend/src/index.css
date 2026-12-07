@@ -70,134 +70,48 @@ button:focus-visible {
   background: var(--table);
 }
 
-.book-controls {
-  position: absolute;
-  z-index: 20;
-  bottom: 24px;
-  left: 50%;
-  transform: translateX(-50%);
-  display: flex;
-  gap: 16px;
-}
+/* ---------- Page controls (DOM anchored to the 3D page corners) ---------- */
 
-.book-controls button {
-  font-family: var(--font-mono);
-  background: #f9f4ea;
-  border: 1px solid var(--leaf-rule);
-  border-radius: 4px;
-  padding: 0.35rem 0.75rem;
-  cursor: pointer;
-}
-
-.book-controls button:disabled {
-  opacity: 0.4;
-  cursor: default;
-}
-
-/* ---------- Book leaves (HTML drawn onto the 3D page) ---------- */
-
-.leaf-frame {
-  overflow: hidden;
-}
-
-.leaf-html {
-  width: 100%;
-  height: 100%;
-  overflow: hidden;
-  padding: var(--leaf-pad-top) var(--leaf-pad-x) var(--leaf-pad-bottom);
-  font-family: var(--font-page);
-  color: var(--leaf-ink);
-  pointer-events: auto;
-  user-select: text;
-}
-
-.leaf-html.toc {
-  overflow-y: auto;
-}
-
-.leaf-html.toc h2 {
-  font-family: var(--font-display);
-  font-size: 1.1rem;
-  margin: 0 0 1rem;
-  padding-bottom: 0.5rem;
-  border-bottom: 1px solid var(--leaf-rule);
-}
-
-.leaf-html.toc ul {
-  list-style: none;
-  margin: 0;
+.leaf-btn {
+  display: grid;
+  place-items: center;
   padding: 0;
-}
-
-.leaf-html.toc button {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: 8px;
-  width: 100%;
-  padding: 0.4rem 0.5rem;
-  margin-bottom: 0.25rem;
-  background: none;
   border: none;
-  border-radius: 4px;
-  font: inherit;
-  font-size: 1rem;
-  text-align: left;
-  color: var(--leaf-link);
+  background: transparent;
+  color: var(--leaf-ink-soft);
+  font-family: var(--font-page);
+  line-height: 1;
   cursor: pointer;
+  border-radius: 50%;
+  transition: color 120ms, background-color 120ms;
 }
 
-.leaf-html.toc button:hover {
+.leaf-btn:hover {
   color: var(--leaf-link-hover);
+  background: rgba(181, 121, 46, 0.12);
 }
 
-.leaf-html .count {
-  font-family: var(--font-mono);
-  font-size: 11px;
-  color: var(--leaf-ink-soft);
-  padding-right: 2px;
+.leaf-btn--arrow {
+  width: 28px;
+  height: 28px;
+  font-size: 26px;
+  padding-bottom: 3px;
 }
 
-.leaf-html.page {
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
+.leaf-btn--close {
+  width: 22px;
+  height: 22px;
+  font-size: 13px;
 }
 
-.leaf-html.page .entries {
-  min-height: 0;
-  overflow-y: auto;
-}
-
-.leaf-html.page .entry + .entry {
-  margin-top: var(--leaf-gap);
-}
-
-.leaf-html.page .who {
-  font-family: var(--font-mono);
-  font-size: var(--leaf-who-size);
-  line-height: 1.3;
-  color: var(--leaf-label);
-  margin: 0 0 2px;
-}
-
-.leaf-html.page .body {
-  font-size: var(--leaf-body-size);
-  line-height: var(--leaf-body-lh);
-  margin: 0;
-  white-space: pre-wrap;
-}
-
-.leaf-html.page .page-num {
-  font-family: var(--font-mono);
-  font-size: 10px;
-  color: var(--leaf-ink-soft);
-  text-align: center;
-  margin: 10px 0 0; /* with the 15px line: leafLayout.pageNumberPx */
-}
-
-.leaf-html.page-empty {
-  align-items: center;
-  justify-content: center;
-  color: var(--leaf-ink-soft);
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
 }
