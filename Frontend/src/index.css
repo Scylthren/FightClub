@@ -40,6 +40,9 @@ button:focus-visible {
 /* ---------- Chronicle page ---------- */
 
 .chronicle-header {
+  display: flex;
+  align-items: baseline;
+  gap: 14px;
   position: fixed;
   top: 0;
   left: 0;
@@ -48,12 +51,6 @@ button:focus-visible {
   padding: 1rem;
   background: #14110d;
   color: #f6eeee;
-}
-
-.chronicle-header {
-  display: flex;
-  align-items: baseline;
-  gap: 14px;
 }
 
 .chronicle-header h1 {
@@ -354,6 +351,8 @@ button:focus-visible {
 
 .reader-name {
   flex: 1;
+  margin: 0;
+  font-weight: normal;
   font-family: "Patrick Hand", var(--font-page);
   font-size: 1.35rem;
 }
@@ -375,6 +374,9 @@ button:focus-visible {
 
 .paper {
   position: relative;
+  /* ChannelReader corrects the scroll itself when pages are added or dropped
+     above the reader; the browser's own anchoring would double it. */
+  overflow-anchor: none;
   max-width: 760px;
   margin: 0 auto;
   padding: var(--rule) 20px var(--rule) calc(var(--margin) + 12px);
@@ -423,7 +425,6 @@ button:focus-visible {
   line-height: var(--rule);
   color: #8a93a8;
   text-align: right;
-  scroll-margin-top: 130px; /* below the fixed header and the sticky bar */
 }
 
 .paper-entry {
