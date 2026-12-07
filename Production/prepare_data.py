@@ -48,16 +48,20 @@ from pipeline_common import (
 
 DEFAULT_OUT = os.path.join(HERE, "..", "Frontend", "public", "data")
 
-# Page layout, mirrored from the .leaf-html.page CSS in Frontend/src/index.css
-# (the leaf is 270x428px; minus padding and the page number, ~350px is left
-# for entries). Pagination estimates wrapped lines rather than characters, so
-# chat full of short lines doesn't overflow the page.
-PAGE_PX = 350 * 0.92   # usable height, with a safety margin for wide glyphs
-LINE_PX = 20.9         # .body: 0.9rem font, 1.45 line-height
-WHO_PX = 17            # .who label line + its margin
-GAP_PX = 10            # .entry + .entry margin
-CHARS_PER_LINE = 36    # conservative for Crimson Pro at 0.9rem in a 238px column
-MIN_LINES = 2          # don't start an entry with fewer lines than this left
+# Page layout comes from the same file the frontend uses to lay out a leaf.
+# Pagination estimates wrapped lines rather than characters, so chat full of
+# short lines doesn't overflow the page.
+LAYOUT_PATH = os.path.join(HERE, "..", "Frontend", "src", "components", "pages", "leafLayout.json")
+with open(LAYOUT_PATH, encoding="utf-8") as _f:
+    LAYOUT = json.load(_f)
+
+PAGE_PX = (LAYOUT["leafHeightUnits"] * LAYOUT["pxPerUnit"] - LAYOUT["paddingTop"] - LAYOUT["paddingBottom"]
+           - LAYOUT["pageNumberPx"]) * LAYOUT["safety"]
+LINE_PX = LAYOUT["bodyFontPx"] * LAYOUT["bodyLineHeight"]
+WHO_PX = LAYOUT["whoLinePx"]
+GAP_PX = LAYOUT["entryGapPx"]
+CHARS_PER_LINE = LAYOUT["charsPerLine"]
+MIN_LINES = LAYOUT["minLines"]
 
 
 def wrap_lines(text):

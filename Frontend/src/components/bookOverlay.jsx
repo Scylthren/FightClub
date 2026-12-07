@@ -3,15 +3,25 @@ import { Width } from "./geometry/bookGeometry";
 import { TocList } from "./paperPages/tocList.jsx";
 import { PageContent } from "./paperPages/pageContent.jsx";
 import { PAGE_HEIGHT, PAGE_SURFACE_Z, PAGE_WIDTH } from "./parts/pagePool.jsx";
+import layout from "./pages/leafLayout.json";
 
 // CSS pixels per world unit for the page HTML. In transform mode drei renders
 // 1px as distanceFactor / 400 world units, so this pins the HTML box to the
 // exact size of the paper sheet underneath it.
-const PX_PER_UNIT = 150;
+const PX_PER_UNIT = layout.pxPerUnit;
 const DISTANCE_FACTOR = 400 / PX_PER_UNIT;
+// Padding and type sizes come from the layout the data pipeline paginates with
+// (pages/leafLayout.json), exposed to index.css as custom properties.
 const LEAF_STYLE = {
   width: `${PAGE_WIDTH * PX_PER_UNIT}px`,
   height: `${PAGE_HEIGHT * PX_PER_UNIT}px`,
+  "--leaf-pad-top": `${layout.paddingTop}px`,
+  "--leaf-pad-bottom": `${layout.paddingBottom}px`,
+  "--leaf-pad-x": `${layout.paddingX}px`,
+  "--leaf-body-size": `${layout.bodyFontPx}px`,
+  "--leaf-body-lh": layout.bodyLineHeight,
+  "--leaf-who-size": `${layout.whoFontPx}px`,
+  "--leaf-gap": `${layout.entryGapPx}px`,
 };
 
 // The overlay is portalled into the canvas container, so DOM events on it
