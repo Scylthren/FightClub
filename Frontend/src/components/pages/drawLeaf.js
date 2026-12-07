@@ -1,6 +1,11 @@
-// Draws one page leaf onto a canvas, laid out from leafLayout.json (the same
-// numbers prepare_data.py paginates with). Page text lives in WebGL textures
-// rather than DOM so a turning sheet can pass over it with correct depth.
+// Draws one page leaf onto a canvas as a composition-notebook page: pale blue
+// ruled lines, a red margin line, and the text written on the lines in a neat
+// blue pen hand, with each speaker's name in the margin beside their first
+// line. Laid out from leafLayout.json, the same numbers prepare_data.py
+// paginates with (one wrapped line of text per rule).
+//
+// Page text lives in WebGL textures rather than DOM so a turning page can pass
+// over it with correct depth.
 //
 // Content kinds:
 //   { kind: "entries", entries: [{ who, text }], pageNumber }
@@ -15,30 +20,32 @@ export const TEX_W = 1024;
 const SCALE = TEX_W / LEAF_PX_W;
 export const TEX_H = Math.round(LEAF_PX_H * SCALE);
 
-const INK = "#3a2f22";
-const INK_SOFT = "#7a6a52";
-const LABEL = "#8a6535";
-const LINK = "#5b3a29";
-const LINK_HOVER = "#b5792e";
-const RULE = "#c9b99d";
+const PAPER = "#fbfaf4";
+const RULE = "rgba(96, 150, 200, 0.55)";
+const MARGIN_RULE = "rgba(214, 72, 72, 0.7)";
+const INK = "#1e3366";
+const INK_NAME = "#4d5f86";
+const INK_SOFT = "#6f7b96";
+const INK_HOVER = "#b03a2e";
 
-const BODY_FONT = `${layout.bodyFontPx}px "Crimson Pro", serif`;
-const WHO_FONT = `${layout.whoFontPx}px "IBM Plex Mono", monospace`;
-const SMALL_MONO = `10px "IBM Plex Mono", monospace`;
-const COUNT_FONT = `11px "IBM Plex Mono", monospace`;
-const TOC_TITLE_FONT = `600 18px "Fraunces", serif`;
-const TOC_ROW_FONT = `15px "Crimson Pro", serif`;
-const ITALIC_FONT = `italic ${layout.bodyFontPx}px "Crimson Pro", serif`;
+const HAND = '"Patrick Hand", "Comic Sans MS", cursive';
+const INK_FONT = `${layout.inkFontPx}px ${HAND}`;
+const NAME_FONT = `${layout.nameFontPx}px ${HAND}`;
+const TITLE_FONT = `${layout.inkFontPx + 5}px ${HAND}`;
+const SMALL_FONT = `${layout.nameFontPx}px ${HAND}`;
 
 // Every font drawn below, for useFontReady.
-export const LEAF_FONTS = [BODY_FONT, WHO_FONT, COUNT_FONT, TOC_TITLE_FONT, TOC_ROW_FONT, ITALIC_FONT, `40px ${COVER_FONT}`];
+export const LEAF_FONTS = [INK_FONT, NAME_FONT, TITLE_FONT, `44px ${COVER_FONT}`];
 
-const PAD_X = layout.paddingX;
-const PAD_TOP = layout.paddingTop;
-const PAD_BOTTOM = layout.paddingBottom;
-const COLUMN = LEAF_PX_W - 2 * PAD_X;
-const BODY_LINE = layout.bodyFontPx * layout.bodyLineHeight;
-const TEXT_BOTTOM = LEAF_PX_H - PAD_BOTTOM - layout.pageNumberPx;
+const MARGIN_X = layout.marginLinePx;
+const COL_X = MARGIN_X + layout.columnInsetPx;
+const COLUMN = LEAF_PX_W - COL_X - layout.columnRightPx;
+const LINES = layout.linesPerPage;
+// Pagination fills LINES; a spare rule takes the occasional line it underestimates.
+const MAX_LINES = layout.linesPerPage + layout.spareLines;
+// Baseline of ruled line k (0-based); the text sits just above the rule.
+const ruleY = (k) => layout.firstRulePx + k * layout.rulePx;
+const baseline = (k) => ruleY(k) - 4;
 
 // ---------- paper ----------
 
@@ -59,31 +66,43 @@ function seededRandom(seed) {
   };
 }
 
-// Same look as textures/usePageTexture.js, but seeded so a leaf redraws the
-// same every time it's rebuilt.
-function paintPaper(ctx, seedKey) {
+// Off-white paper with a faint grain, the ruled lines and the red margin.
+// Seeded by the page key so a page redraws identically.
+function paintPaper(ctx, seedKey, { margin = true } = {}) {
   const rand = seededRandom(hash(seedKey));
-  ctx.fillStyle = "#fbf8f0";
+  ctx.fillStyle = PAPER;
   ctx.fillRect(0, 0, LEAF_PX_W, LEAF_PX_H);
+
   ctx.lineWidth = 1 / SCALE;
-  for (let x = 0; x < LEAF_PX_W; x += 1.2) {
-    ctx.strokeStyle = rand() > 0.5 ? "#dfe1dc" : "#cfd3ce";
-    ctx.globalAlpha = 0.04 + rand() * 0.07;
+  for (let i = 0; i < 260; i++) {
+    ctx.strokeStyle = rand() > 0.5 ? "#e6e3d8" : "#dcdad0";
+    ctx.globalAlpha = 0.15 + rand() * 0.2;
+    const x = rand() * LEAF_PX_W;
+    const y = rand() * LEAF_PX_H;
     ctx.beginPath();
-    ctx.moveTo(x, 0);
-    ctx.lineTo(x, LEAF_PX_H);
-    ctx.stroke();
-  }
-  for (let y = 0; y < LEAF_PX_H; y += 3) {
-    ctx.strokeStyle = rand() > 0.5 ? "#e1e3de" : "#d2d5d0";
-    ctx.globalAlpha = 0.05 + rand() * 0.09;
-    const jitter = rand() * 0.6;
-    ctx.beginPath();
-    ctx.moveTo(0, y + jitter);
-    ctx.lineTo(LEAF_PX_W, y + jitter);
+    ctx.moveTo(x, y);
+    ctx.lineTo(x + 2 + rand() * 6, y + (rand() - 0.5) * 1.5);
     ctx.stroke();
   }
   ctx.globalAlpha = 1;
+
+  // Pale blue rules across the whole page, under the top band.
+  ctx.strokeStyle = RULE;
+  ctx.lineWidth = 0.8;
+  for (let y = ruleY(0); y < LEAF_PX_H - 12; y += layout.rulePx) {
+    ctx.beginPath();
+    ctx.moveTo(0, y);
+    ctx.lineTo(LEAF_PX_W, y);
+    ctx.stroke();
+  }
+  if (margin) {
+    ctx.strokeStyle = MARGIN_RULE;
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(MARGIN_X, 0);
+    ctx.lineTo(MARGIN_X, LEAF_PX_H);
+    ctx.stroke();
+  }
 }
 
 // ---------- text ----------
@@ -124,116 +143,127 @@ export function wrapText(ctx, text, maxWidth) {
   return lines;
 }
 
+// A name in the margin, right-aligned against the red line, shrunk to fit.
+function drawMarginName(ctx, name, k) {
+  ctx.font = NAME_FONT;
+  const room = MARGIN_X - 8;
+  const w = ctx.measureText(name).width;
+  ctx.save();
+  ctx.translate(MARGIN_X - 4, baseline(k));
+  if (w > room) ctx.scale(room / w, 1);
+  ctx.textAlign = "right";
+  ctx.fillStyle = INK_NAME;
+  ctx.fillText(name, 0, 0);
+  ctx.restore();
+}
+
 function drawPageNumber(ctx, n) {
   if (n == null) return;
-  ctx.font = SMALL_MONO;
+  ctx.font = SMALL_FONT;
   ctx.fillStyle = INK_SOFT;
   ctx.textAlign = "center";
-  ctx.fillText(String(n), LEAF_PX_W / 2, LEAF_PX_H - PAD_BOTTOM - 12);
+  ctx.fillText(String(n), LEAF_PX_W / 2, layout.pageNumberYPx);
   ctx.textAlign = "left";
 }
 
 function drawEntries(ctx, { entries, pageNumber }) {
-  ctx.save();
-  ctx.beginPath();
-  ctx.rect(0, 0, LEAF_PX_W, TEXT_BOTTOM);
-  ctx.clip();
-  let y = PAD_TOP;
-  entries.forEach((entry, i) => {
-    if (i > 0) y += layout.entryGapPx;
-    ctx.font = WHO_FONT;
-    ctx.fillStyle = LABEL;
-    ctx.fillText(entry.who, PAD_X, y + 1);
-    y += layout.whoLinePx;
-    ctx.font = BODY_FONT;
+  let k = 0;
+  let overflow = 0;
+  ctx.textBaseline = "alphabetic";
+  for (const entry of entries) {
+    ctx.font = INK_FONT;
+    const lines = wrapText(ctx, entry.text, COLUMN);
+    if (k < MAX_LINES) drawMarginName(ctx, entry.who, k);
+    ctx.font = INK_FONT;
     ctx.fillStyle = INK;
-    for (const line of wrapText(ctx, entry.text, COLUMN)) {
-      ctx.fillText(line, PAD_X, y + (BODY_LINE - layout.bodyFontPx) / 2 - 1);
-      y += BODY_LINE;
+    for (const line of lines) {
+      if (k >= MAX_LINES) {
+        overflow++;
+        continue;
+      }
+      ctx.fillText(line, COL_X, baseline(k));
+      k++;
     }
-  });
-  ctx.restore();
+  }
   drawPageNumber(ctx, pageNumber);
+  return { linesUsed: k, overflow };
 }
 
 function drawToc(ctx, { channels, hover }) {
-  ctx.font = TOC_TITLE_FONT;
+  ctx.textBaseline = "alphabetic";
+  ctx.font = TITLE_FONT;
   ctx.fillStyle = INK;
-  ctx.fillText("Table of Contents", PAD_X, PAD_TOP);
-  const ruleY = PAD_TOP + 30;
-  ctx.strokeStyle = RULE;
-  ctx.lineWidth = 1;
-  ctx.beginPath();
-  ctx.moveTo(PAD_X, ruleY);
-  ctx.lineTo(LEAF_PX_W - PAD_X, ruleY);
-  ctx.stroke();
+  ctx.fillText("Contents", COL_X, ruleY(0) - 12);
 
-  const top = ruleY + 10;
-  const rowH = Math.min(30, (LEAF_PX_H - PAD_BOTTOM - top) / Math.max(channels.length, 1));
+  // One channel per ruled line from line 1; if there are more channels than
+  // lines, the rows get tighter (off the rules) rather than spilling over.
+  const first = 1;
+  const avail = LINES - first;
+  const step = channels.length > avail ? (avail * layout.rulePx) / channels.length : layout.rulePx;
   const rows = channels.map((c, i) => {
-    const y0 = top + i * rowH;
+    const base = ruleY(first) - 4 + i * step;
+    const y0 = base - step + 4;
     const isHover = c.id === hover;
+    ctx.font = INK_FONT;
+    ctx.fillStyle = isHover ? INK_HOVER : INK;
+    ctx.fillText(c.name, COL_X, base);
     if (isHover) {
-      ctx.fillStyle = "rgba(181, 121, 46, 0.10)";
-      ctx.fillRect(PAD_X - 6, y0 + 1, COLUMN + 12, rowH - 2);
+      const w = ctx.measureText(c.name).width;
+      ctx.strokeStyle = INK_HOVER;
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(COL_X, base + 2);
+      ctx.lineTo(COL_X + w, base + 2);
+      ctx.stroke();
     }
-    const mid = y0 + rowH / 2;
-    ctx.textBaseline = "middle";
-    ctx.font = TOC_ROW_FONT;
-    ctx.fillStyle = isHover ? LINK_HOVER : LINK;
-    ctx.fillText(c.name, PAD_X, mid);
     if (c.pageCount != null) {
-      ctx.font = COUNT_FONT;
+      ctx.font = SMALL_FONT;
       ctx.fillStyle = INK_SOFT;
       ctx.textAlign = "right";
-      ctx.fillText(String(c.pageCount), LEAF_PX_W - PAD_X, mid);
+      ctx.fillText(String(c.pageCount), LEAF_PX_W - layout.columnRightPx, base);
       ctx.textAlign = "left";
     }
-    ctx.textBaseline = "top";
-    return { id: c.id, y0, y1: y0 + rowH };
+    return { id: c.id, y0, y1: y0 + step };
   });
   return { rows };
 }
 
 function drawTitle(ctx, { title, author }) {
+  ctx.textBaseline = "alphabetic";
   ctx.textAlign = "center";
   ctx.fillStyle = INK;
-  ctx.font = `40px ${COVER_FONT}`;
-  ctx.fillText(title, LEAF_PX_W / 2, LEAF_PX_H * 0.34);
-  ctx.strokeStyle = RULE;
-  ctx.beginPath();
-  ctx.moveTo(LEAF_PX_W / 2 - 40, LEAF_PX_H * 0.34 + 58);
-  ctx.lineTo(LEAF_PX_W / 2 + 40, LEAF_PX_H * 0.34 + 58);
-  ctx.stroke();
-  ctx.font = ITALIC_FONT;
+  ctx.font = `44px ${COVER_FONT}`;
+  ctx.fillText(title, LEAF_PX_W / 2, baseline(6));
+  ctx.font = INK_FONT;
   ctx.fillStyle = INK_SOFT;
-  ctx.fillText(author, LEAF_PX_W / 2, LEAF_PX_H * 0.34 + 70);
+  ctx.fillText(author, LEAF_PX_W / 2, baseline(8));
   ctx.textAlign = "left";
 }
 
 function drawCentred(ctx, text) {
+  ctx.textBaseline = "alphabetic";
   ctx.textAlign = "center";
-  ctx.font = ITALIC_FONT;
+  ctx.font = INK_FONT;
   ctx.fillStyle = INK_SOFT;
-  ctx.fillText(text, LEAF_PX_W / 2, LEAF_PX_H * 0.45);
+  ctx.fillText(text, LEAF_PX_W / 2, baseline(7));
   ctx.textAlign = "left";
 }
 
-// Returns { canvas, meta }; meta.rows holds the contents rows' y ranges in
-// layout px, for hit-testing clicks on the leaf.
+// Returns { canvas, meta }. meta.rows holds the contents rows' y ranges in
+// layout px, for hit-testing clicks; meta.overflow counts lines that didn't
+// fit on an entries page (should be 0; pagination is estimated).
 export function renderLeaf(key, content) {
   const canvas = document.createElement("canvas");
   canvas.width = TEX_W;
   canvas.height = TEX_H;
   const ctx = canvas.getContext("2d");
   ctx.scale(SCALE, SCALE);
-  ctx.textBaseline = "top";
-  paintPaper(ctx, key.split("|")[0]);
+  paintPaper(ctx, key.split("|")[0], { margin: content?.kind !== "title" });
 
   let meta = {};
   switch (content?.kind) {
     case "entries":
-      drawEntries(ctx, content);
+      meta = drawEntries(ctx, content);
       break;
     case "toc":
       meta = drawToc(ctx, content);
