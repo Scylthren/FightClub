@@ -35,10 +35,13 @@ export function FrontCover({ title, author, rotation, onClick }) {
         material={coverMaterial}
         geometry={geometry}
         onClick={(e) => {
+          if (!onClick) return;
           e.stopPropagation();
-          onClick?.();
+          onClick();
         }}
-        onPointerOver={() => (document.body.style.cursor = 'pointer')}
+        onPointerOver={() => {
+          if (onClick) document.body.style.cursor = 'pointer';
+        }}
         onPointerOut={() => (document.body.style.cursor = '')}
       />
       <Endpaper position={[Width / 2, 0, -0.002]} />
