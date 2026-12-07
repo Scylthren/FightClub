@@ -62,20 +62,40 @@ MIN_LINES = LAYOUT["minLines"]
 
 
 def wrap_lines(text):
-    """Estimate the visual lines `text` takes: [(segment_index, line), ...]."""
+    """Estimate the visual lines `text` takes: [(segment_index, line, glue), ...].
+
+    `glue` is what joins the line to the previous one of the same segment when
+    the text is put back together: " " where the wrap fell on whitespace, ""
+    where a long word had to be broken mid-word. Hyphens are never treated as
+    break points, so "well-known" is never split into "well- known".
+    """
     out = []
     for i, seg in enumerate(text.split("\n")):
-        for line in textwrap.wrap(seg, CHARS_PER_LINE, break_long_words=True) or [""]:
-            out.append((i, line))
+        lines = textwrap.wrap(seg, CHARS_PER_LINE, break_long_words=True, break_on_hyphens=False)
+        if not lines:
+            out.append((i, "", ""))
+            continue
+        pos = 0
+        for n, line in enumerate(lines):
+            start = seg.find(line, pos)
+            if n == 0:
+                glue = ""
+            elif start == pos:  # continues the same word with no whitespace between
+                glue = ""
+            else:
+                glue = " "
+            if start >= 0:
+                pos = start + len(line)
+            out.append((i, line, glue))
     return out
 
 
 def join_lines(lines):
-    """Inverse of wrap_lines for a slice: same segment -> space, new segment -> newline."""
+    """Inverse of wrap_lines for a slice: same segment -> its glue, new segment -> newline."""
     parts, prev = [], None
-    for seg, line in lines:
+    for seg, line, glue in lines:
         if prev is not None:
-            parts.append(" " if seg == prev else "\n")
+            parts.append(glue if seg == prev else "\n")
         parts.append(line)
         prev = seg
     return "".join(parts).strip()

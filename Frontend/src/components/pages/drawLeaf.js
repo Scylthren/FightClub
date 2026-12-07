@@ -9,9 +9,9 @@
 //
 // Content kinds:
 //   { kind: "entries", entries: [{ who, text }], pageNumber }
-//   { kind: "toc", channels: [{ id, name, pageCount }], hover }
+//   { kind: "toc", channels: [{ id, name, pageCount }] }   (hover is an overlay)
 //   { kind: "title", title, author }
-//   { kind: "loading" } | { kind: "blank" }
+//   { kind: "loading" } | { kind: "error" } | { kind: "blank" }
 import layout from "./leafLayout.json";
 import { LEAF_PX_H, LEAF_PX_W } from "./leafGeometry.js";
 import { COVER_FONT } from "../textures/fonts.js";
@@ -26,7 +26,6 @@ const MARGIN_RULE = "rgba(214, 72, 72, 0.7)";
 const INK = "#1e3366";
 const INK_NAME = "#4d5f86";
 const INK_SOFT = "#6f7b96";
-const INK_HOVER = "#b03a2e";
 
 const HAND = '"Patrick Hand", "Comic Sans MS", cursive';
 const INK_FONT = `${layout.inkFontPx}px ${HAND}`;
@@ -189,7 +188,7 @@ function drawEntries(ctx, { entries, pageNumber }) {
   return { linesUsed: k, overflow };
 }
 
-function drawToc(ctx, { channels, hover }) {
+function drawToc(ctx, { channels }) {
   ctx.textBaseline = "alphabetic";
   ctx.font = TITLE_FONT;
   ctx.fillStyle = INK;
@@ -203,19 +202,9 @@ function drawToc(ctx, { channels, hover }) {
   const rows = channels.map((c, i) => {
     const base = ruleY(first) - 4 + i * step;
     const y0 = base - step + 4;
-    const isHover = c.id === hover;
     ctx.font = INK_FONT;
-    ctx.fillStyle = isHover ? INK_HOVER : INK;
+    ctx.fillStyle = INK;
     ctx.fillText(c.name, COL_X, base);
-    if (isHover) {
-      const w = ctx.measureText(c.name).width;
-      ctx.strokeStyle = INK_HOVER;
-      ctx.lineWidth = 1;
-      ctx.beginPath();
-      ctx.moveTo(COL_X, base + 2);
-      ctx.lineTo(COL_X + w, base + 2);
-      ctx.stroke();
-    }
     if (c.pageCount != null) {
       ctx.font = SMALL_FONT;
       ctx.fillStyle = INK_SOFT;
@@ -250,7 +239,7 @@ function drawCentred(ctx, text) {
 }
 
 // Returns { canvas, meta }. meta.rows holds the contents rows' y ranges in
-// layout px, for hit-testing clicks; meta.overflow counts lines that didn't
+// layout px, for hit-testing clicks and placing the hover highlight; meta.overflow counts lines that didn't
 // fit on an entries page (should be 0; pagination is estimated).
 export function renderLeaf(key, content) {
   const canvas = document.createElement("canvas");
@@ -273,6 +262,9 @@ export function renderLeaf(key, content) {
       break;
     case "loading":
       drawCentred(ctx, "Turning to the page…");
+      break;
+    case "error":
+      drawCentred(ctx, "This channel couldn't be loaded.");
       break;
     default:
       break;

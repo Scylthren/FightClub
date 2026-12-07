@@ -18,17 +18,24 @@ const stop = (e) => e.stopPropagation();
 const INSET = 0.14;
 const Z = LEAF_Z + 0.01;
 
-function Corner({ position, label, className, onClick, children }) {
+// Buttons stay mounted while a page turns (or at the last spread) and are
+// marked aria-disabled instead, so keyboard focus isn't lost: a real
+// `disabled` attribute or unmounting would drop focus back to the page.
+// An arrow with nowhere to go (`end`) is also taken out of the Tab order; if it
+// already had focus it keeps it.
+function Corner({ position, label, className, onClick, inactive, end, children }) {
   return (
     <Html transform position={position} distanceFactor={HTML_DISTANCE_FACTOR} zIndexRange={[5, 0]}>
       <button
         type="button"
         className={`leaf-btn ${className}`}
         aria-label={label}
+        aria-disabled={inactive || undefined}
+        tabIndex={end ? -1 : undefined}
         title={label}
         onClick={(e) => {
           e.stopPropagation();
-          onClick();
+          if (!inactive) onClick();
         }}
         onPointerDown={stop}
         onPointerUp={stop}
@@ -40,21 +47,37 @@ function Corner({ position, label, className, onClick, children }) {
   );
 }
 
-export function BookControls({ status, hasPrev, hasNext, onPrev, onNext, onClose, hidden }) {
-  if (status === "closed" || hidden) return null;
+// `busy` while a page is turning.
+export function BookControls({ status, hasPrev, hasNext, onPrev, onNext, onClose, busy }) {
+  if (status === "closed") return null;
   const bottom = -PAGE_HEIGHT / 2 + INSET;
   const left = LEFT_X - PAGE_WIDTH / 2 + INSET;
   const right = RIGHT_X + PAGE_WIDTH / 2 - INSET;
+  const reading = status === "page";
 
   return (
     <>
-      {hasPrev && (
-        <Corner position={[left, bottom, Z]} label="Previous pages" className="leaf-btn--arrow" onClick={onPrev}>
+      {reading && (
+        <Corner
+          position={[left, bottom, Z]}
+          label="Previous pages"
+          className={`leaf-btn--arrow${hasPrev ? "" : " leaf-btn--end"}`}
+          inactive={busy || !hasPrev}
+          end={!hasPrev}
+          onClick={onPrev}
+        >
           ‹
         </Corner>
       )}
-      {hasNext && (
-        <Corner position={[right, bottom, Z]} label="Next pages" className="leaf-btn--arrow" onClick={onNext}>
+      {reading && (
+        <Corner
+          position={[right, bottom, Z]}
+          label="Next pages"
+          className={`leaf-btn--arrow${hasNext ? "" : " leaf-btn--end"}`}
+          inactive={busy || !hasNext}
+          end={!hasNext}
+          onClick={onNext}
+        >
           ›
         </Corner>
       )}

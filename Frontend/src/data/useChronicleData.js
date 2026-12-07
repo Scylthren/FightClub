@@ -34,24 +34,40 @@ export function useChannelIndex() {
   return index;
 }
 
+// Returns { data, error } for channel `id`. Results are tagged with the id they
+// belong to and ignored if they don't match, so switching straight from one
+// channel to another never shows the old channel's pages under the new id.
 export function useChannel(id) {
-  const [channel, setChannel] = useState(() => (id ? channelCache.get(id) ?? null : null));
+  const [result, setResult] = useState(() =>
+    id && channelCache.has(id) ? { id, data: channelCache.get(id), error: null } : null
+  );
 
   useEffect(() => {
-    if (!id) return setChannel(null);
-    if (channelCache.has(id)) return setChannel(channelCache.get(id));
+    if (!id) return setResult(null);
+    if (channelCache.has(id)) return setResult({ id, data: channelCache.get(id), error: null });
 
     let cancelled = false;
-    setChannel(null);
+    setResult(null);
     const load = usingSample
-      ? Promise.resolve(SAMPLE_CHANNELS[id] ?? null)
-      : fetchJson(`data/${id}.json`).catch(() => null);
-    load.then((data) => {
-      if (data) channelCache.set(id, data);
-      if (!cancelled) setChannel(data);
-    });
+      ? Promise.resolve(SAMPLE_CHANNELS[id] ?? Promise.reject(new Error(`no sample data for ${id}`)))
+      : fetchJson(`data/${id}.json`);
+    load
+      .then((data) => {
+        channelCache.set(id, data);
+        if (!cancelled) setResult({ id, data, error: null });
+      })
+      .catch((err) => {
+        console.warn(`Couldn't load channel ${id}:`, err.message);
+        if (!cancelled) setResult({ id, data: null, error: err.message });
+      });
     return () => { cancelled = true; };
   }, [id]);
 
-  return channel;
+  if (!id) return { data: null, error: null };
+  if (result?.id !== id) {
+    // The effect hasn't caught up with a new id yet: use the cache if we can,
+    // so revisiting a channel doesn't flash "loading" for a frame.
+    return { data: channelCache.get(id) ?? null, error: null };
+  }
+  return { data: result.data, error: result.error };
 }
