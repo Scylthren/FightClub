@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useReducer, useRef, useState } from "react";
 import { animated, useSpring } from "@react-spring/three";
 import { useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
@@ -10,6 +10,7 @@ import { Depth, EXTRUDE_SETTINGS } from "./geometry/bookGeometry.js";
 import { Bookmark } from "./parts/bookmark.jsx";
 import { BookControls } from "./bookControls.jsx";
 import { Leaf } from "./pages/leaf.jsx";
+import { TurningSheet } from "./pages/turningSheet.jsx";
 import { useSpread } from "./pages/useSpread.js";
 import { LEAF_FONTS, uvToLeafPx } from "./pages/drawLeaf.js";
 import { LEAF_Z, LEFT_X, RIGHT_X } from "./pages/leafGeometry.js";
@@ -27,6 +28,14 @@ const BLANK_SPREAD = {
 
 const TITLE = "The Seven";
 const AUTHOR = "Himmothy";
+
+// Where a spread sits in reading order: the contents come first, then the
+// channel's spreads by left page. Turning goes forward when this increases.
+function spreadOrder(status, pageIndex) {
+  if (status === "toc") return -1;
+  if (status === "page") return pageIndex;
+  return null;
+}
 
 function rowAt(uv, meta) {
   if (!uv || !meta?.rows) return null;
@@ -61,6 +70,41 @@ export function BookScene({ book, channels, pages, loading }) {
   const lastSpread = useRef(null);
   if (spread) lastSpread.current = spread;
   const shown = spread ?? lastSpread.current ?? BLANK_SPREAD;
+
+  // Page turns. When the open book moves to another spread, a sheet turns
+  // over: forward, the outgoing right page turns to become the new left page;
+  // backward, the outgoing left page turns back to become the new right page.
+  // The leaf the sheet is leaving keeps its old page until the sheet lands.
+  // Decided during render (not in an effect) so the new spread never shows for
+  // a frame before the sheet covers it; a new turn replaces a running one,
+  // which snaps that one to its end.
+  const [, landed] = useReducer((n) => n + 1, 0);
+  const turn = useRef(null);
+  const prev = useRef(null);
+  const order = spreadOrder(status, pageIndex);
+  const where = order == null ? null : `${channel?.id ?? ""}:${order}`;
+  if (prev.current && where && prev.current.where !== where) {
+    turn.current = {
+      id: (turn.current?.id ?? 0) + 1,
+      dir: order > prev.current.order ? 1 : -1,
+      fromLeft: prev.current.spread.left,
+      fromRight: prev.current.spread.right,
+    };
+  }
+  if (where && spread) prev.current = { where, order, spread };
+  else if (!where) {
+    prev.current = null;
+    turn.current = null;
+  }
+  const turning = turn.current;
+  const onTurnDone = useCallback((id) => {
+    if (turn.current?.id === id) {
+      turn.current = null;
+      landed();
+    }
+  }, []);
+  const leftLeaf = turning?.dir > 0 ? turning.fromLeft : shown.left;
+  const rightLeaf = turning?.dir < 0 ? turning.fromRight : shown.right;
 
   const { coverRotation, bookX, backZ, pagesTop } = useSpring({
     coverRotation: isClosed ? 0 : -Math.PI,
@@ -114,7 +158,7 @@ export function BookScene({ book, channels, pages, loading }) {
           onClick={isClosed ? actions.openToc : undefined}
         >
           <LeftStack />
-          <Leaf x={LEFT_X} z={LEAF_Z + 0.001 - Depth / 2} leaf={shown.left} fontsReady={fontsReady} />
+          <Leaf x={LEFT_X} z={LEAF_Z + 0.001 - Depth / 2} leaf={leftLeaf} fontsReady={fontsReady} />
         </FrontCover>
         <Spine />
         <BackCover z={backZ} />
@@ -122,11 +166,21 @@ export function BookScene({ book, channels, pages, loading }) {
         <Leaf
           x={RIGHT_X}
           z={pagesTop.to((t) => t + 0.001)}
-          leaf={shown.right}
+          leaf={rightLeaf}
           fontsReady={fontsReady}
-          onClickUv={isToc ? onTocClick : undefined}
-          onHoverUv={isToc ? onTocHover : undefined}
+          onClickUv={isToc && !turning ? onTocClick : undefined}
+          onHoverUv={isToc && !turning ? onTocHover : undefined}
         />
+        {turning && (
+          <TurningSheet
+            turnId={turning.id}
+            dir={turning.dir}
+            front={turning.dir > 0 ? turning.fromRight : shown.right}
+            back={turning.dir > 0 ? shown.left : turning.fromLeft}
+            fontsReady={fontsReady}
+            onDone={onTurnDone}
+          />
+        )}
         {!isClosed && (
           <>
             <Bookmark
@@ -136,6 +190,7 @@ export function BookScene({ book, channels, pages, loading }) {
             />
             <BookControls
               status={status}
+              hidden={Boolean(turning)}
               hasPrev={hasPrev}
               hasNext={hasNext}
               onPrev={() => actions.turnPage(-1)}
