@@ -10,20 +10,25 @@ function NotebookIcon() {
   return (
     <svg viewBox="0 0 180 230" width="180" height="230" aria-hidden="true" focusable="false">
       <defs>
-        <pattern id="nb-marble" width="60" height="60" patternUnits="userSpaceOnUse">
-          <rect width="60" height="60" fill="#111" />
-          <path d="M6 10c8-6 20-4 24 3s-6 12-14 11S0 17 6 10z" fill="#d9d9d9" opacity=".85" />
-          <path d="M38 6c6-3 16 0 15 7s-9 8-14 5-4-9-1-12z" fill="#8c8c8c" opacity=".9" />
-          <path d="M30 34c9-5 24-1 24 8s-12 14-22 10-8-14-2-18z" fill="#bdbdbd" opacity=".8" />
-          <path d="M4 40c6-4 14 0 13 7s-8 9-12 5-3-9-1-12z" fill="#eee" opacity=".7" />
-          <circle cx="24" cy="52" r="2.2" fill="#fff" opacity=".8" />
-          <circle cx="50" cy="28" r="1.6" fill="#ddd" opacity=".8" />
-          <circle cx="12" cy="30" r="1.4" fill="#aaa" />
-        </pattern>
+        {/* Composition-book marble: thresholded noise, black with white veins and blots. */}
+        <filter id="nb-marble" x="0" y="0" width="1" height="1" colorInterpolationFilters="sRGB">
+          <feTurbulence type="fractalNoise" baseFrequency="0.035 0.055" numOctaves="4" seed="11" />
+          <feColorMatrix type="saturate" values="0" />
+          <feComponentTransfer>
+            <feFuncR type="discrete" tableValues="0.04 0.04 0.04 0.04 0.04 0.04 0.04 0.9 0.55 0.04 0.75 0.04 0.04 0.04 0.04 0.04" />
+            <feFuncG type="discrete" tableValues="0.04 0.04 0.04 0.04 0.04 0.04 0.04 0.9 0.55 0.04 0.75 0.04 0.04 0.04 0.04 0.04" />
+            <feFuncB type="discrete" tableValues="0.04 0.04 0.04 0.04 0.04 0.04 0.04 0.9 0.55 0.04 0.75 0.04 0.04 0.04 0.04 0.04" />
+            <feFuncA type="table" tableValues="1 1" />
+          </feComponentTransfer>
+        </filter>
+        <clipPath id="nb-cover-clip">
+          <rect x="6" y="4" width="160" height="216" rx="4" />
+        </clipPath>
       </defs>
       <rect x="12" y="8" width="160" height="216" rx="3" fill="#f3ead2" stroke="#cdbf9b" />
       <g className="nb-cover">
-        <rect x="6" y="4" width="160" height="216" rx="4" fill="url(#nb-marble)" stroke="#000" />
+        <rect x="6" y="4" width="160" height="216" fill="#fff" filter="url(#nb-marble)" clipPath="url(#nb-cover-clip)" />
+        <rect x="6" y="4" width="160" height="216" rx="4" fill="none" stroke="#000" />
         <rect x="6" y="4" width="25" height="216" rx="4" fill="#0a0a0a" />
         <rect x="52" y="48" width="96" height="70" fill="#fff" stroke="#000" strokeWidth="1.5" />
         <g stroke="#9bb3d6" strokeWidth="1">

@@ -258,7 +258,7 @@ button:focus-visible {
   inset: -10px;
   z-index: 0;
   border-radius: 50%;
-  background: radial-gradient(closest-side, rgba(255, 214, 150, 0.35), transparent);
+  background: radial-gradient(closest-side, rgba(255, 240, 205, 0.6), transparent);
   opacity: 0;
   transition: opacity 200ms ease;
   pointer-events: none;
@@ -283,7 +283,7 @@ button:focus-visible {
 
 .landing-choice:hover svg,
 .landing-choice:focus-visible svg {
-  filter: drop-shadow(0 0 14px rgba(255, 214, 150, 0.75));
+  filter: drop-shadow(0 0 6px rgba(255, 246, 220, 0.95)) drop-shadow(0 0 22px rgba(255, 232, 180, 0.8));
 }
 
 .landing-choice--notebook:hover svg,
