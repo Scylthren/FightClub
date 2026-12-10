@@ -88,12 +88,16 @@ export default function Landing() {
         <p className="landing-intro">The Seven — how would you like to read?</p>
         <div className="landing-choices">
           <Link to="/book" className="landing-choice landing-choice--notebook">
-            <NotebookIcon />
+            <span className="landing-icon">
+              <NotebookIcon />
+            </span>
             <span className="landing-name">The Notebook</span>
             <span className="landing-text">Open it and turn through page by page.</span>
           </Link>
           <Link to="/channels" className="landing-choice landing-choice--folder">
-            <FolderIcon />
+            <span className="landing-icon">
+              <FolderIcon />
+            </span>
             <span className="landing-name">Channels</span>
             <span className="landing-text">
               Scroll every channel as it was written, and jump to any page.
