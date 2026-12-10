@@ -556,7 +556,8 @@ button:focus-visible {
   cursor: pointer;
 }
 
-.book-bar-btn--close {
+.book-bar-btn--close,
+.book-bar-btn--toc {
   font-size: 20px;
 }
 

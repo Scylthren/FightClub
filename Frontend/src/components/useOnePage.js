@@ -19,19 +19,22 @@ export function useOnePage() {
 }
 
 // Which page of the spread is in view ("left" | "right"), and stepping one
-// page at a time. The side is remembered for the spread it was chosen on, so
-// anything else that changes the spread (browser back/forward, the contents,
-// the bookmark) starts on its left page; the contents always show the
-// contents page, on the right. Kept out of the URL: the URL still names the
-// spread, and an odd page in a link opens on that spread's right page.
+// page at a time. The side is remembered for the last spread it was chosen
+// on: coming back to that spread (say, contents and then browser Back) returns
+// to the same page, and any other spread starts on its left page. The contents
+// always show the contents page, on the right; a spread without a right page
+// (the end of an odd-length channel) always shows its left. Kept out of the
+// URL: the URL still names the spread, and an odd page in a link opens on
+// that spread's right page.
 export function usePageSide(book) {
   const { status, channel, pageIndex, actions } = book;
   const { pageIndex: rawPage } = useParams();
   const pageCount = channel?.pageCount ?? 0;
   const where = status === "page" ? `${channel.id}:${pageIndex}` : status;
 
+  const hasRight = status === "page" && pageIndex + 1 < pageCount;
   const [chosen, setChosen] = useState(null); // { where, side }
-  const side = status === "toc" ? "right" : chosen?.where === where ? chosen.side : "left";
+  const side = status === "toc" ? "right" : chosen?.where === where && hasRight ? chosen.side : "left";
 
   // An odd page in a link (before the book rounds it down to its spread).
   const channelId = channel?.id;
@@ -40,7 +43,6 @@ export function usePageSide(book) {
     if (channelId && Number.isFinite(n) && n % 2 === 1) setChosen({ where: `${channelId}:${n - 1}`, side: "right" });
   }, [channelId, rawPage]);
 
-  const hasRight = status === "page" && pageIndex + 1 < pageCount;
   const hasNext = side === "left" ? hasRight : book.hasNext;
   const hasPrev = status === "page";
 
