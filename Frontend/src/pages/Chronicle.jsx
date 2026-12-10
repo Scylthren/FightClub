@@ -3,6 +3,7 @@ import { Canvas } from "@react-three/fiber";
 import { BookScene } from "../components/BookScene.jsx";
 import { useBookState } from "../components/useBookState.js";
 import { useChannel, useChannelIndex } from "../data/useChronicleData.js";
+import { SiteHeader } from "../components/SiteHeader.jsx";
 
 // The book is drawn in WebGL, so keyboard and screen-reader users get a plain
 // DOM version of what it offers: buttons to open the book, pick a channel and
@@ -120,9 +121,7 @@ export default function Chronicle() {
 
   return (
     <>
-      <header className="chronicle-header">
-        <h1>Chronicle</h1>
-      </header>
+      <SiteHeader section="The Notebook" />
 
       <div className="chronicle-page">
         <Canvas camera={{ position: [0, 0, 6], fov: 45 }}>

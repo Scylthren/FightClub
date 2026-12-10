@@ -2,7 +2,7 @@ import { useCallback, useEffect } from "react";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 
 // The URL is the single source of truth for what the book shows:
-//   #/                      -> closed
+//   #/book                  -> closed
 //   #/contents              -> open on the table of contents
 //   #/book/:channelId/:page -> reading the two-page spread whose left page is
 //                              :page (always even; odd links normalize down)
@@ -40,7 +40,7 @@ export function useBookState(channels) {
   const status = channel ? "page" : pathname === "/contents" || unknownChannel ? "toc" : "closed";
 
   const openToc = useCallback(() => navigate("/contents"), [navigate]);
-  const close = useCallback(() => navigate("/"), [navigate]);
+  const close = useCallback(() => navigate("/book"), [navigate]);
 
   const goChannel = useCallback((id) => navigate(`/book/${id}/0`), [navigate]);
 
