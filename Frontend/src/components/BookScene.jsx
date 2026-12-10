@@ -44,7 +44,10 @@ function rowAt(uv, meta) {
   return meta.rows.find((r) => y >= r.y0 && y < r.y1) ?? null;
 }
 
-export function BookScene({ book, channels, pages, loading, error }) {
+// `side` is null for the two-page spread, or "left" / "right" when the book
+// is read one page at a time (portrait screens): the camera frames that page,
+// and the bottom bar (outside the canvas) replaces the corner controls.
+export function BookScene({ book, channels, pages, loading, error, side = null }) {
   const { status, channel, pageIndex, hasPrev, hasNext, actions } = book;
   const bookRef = useRef();
   const { pointer } = useThree();
@@ -123,7 +126,7 @@ export function BookScene({ book, channels, pages, loading, error }) {
     pagesTop: isClosed ? CLOSED_PAGES_TOP : LEAF_Z,
     config: { tension: 120, friction: 20 },
   });
-  useBookCamera(!isClosed);
+  useBookCamera(!isClosed, side);
 
   useFrame(() => {
     if (!bookRef.current) return;
@@ -151,7 +154,7 @@ export function BookScene({ book, channels, pages, loading, error }) {
       setTocHover(null);
       actions.goChannel(row.id);
     },
-    [actions]
+    [actions],
   );
   const isToc = status === "toc";
 
@@ -191,20 +194,18 @@ export function BookScene({ book, channels, pages, loading, error }) {
         )}
         {!isClosed && (
           <>
-            <Bookmark
-              visible={status === "page"}
-              onClick={actions.openToc}
-              z={pagesTop.to((t) => t - 0.0005)}
-            />
-            <BookControls
-              status={status}
-              busy={Boolean(turning)}
-              hasPrev={hasPrev}
-              hasNext={hasNext && !error}
-              onPrev={() => actions.turnPage(-1)}
-              onNext={() => actions.turnPage(1)}
-              onClose={actions.close}
-            />
+            <Bookmark visible={status === "page"} onClick={actions.openToc} z={pagesTop.to((t) => t - 0.0005)} />
+            {!side && (
+              <BookControls
+                status={status}
+                busy={Boolean(turning)}
+                hasPrev={hasPrev}
+                hasNext={hasNext && !error}
+                onPrev={() => actions.turnPage(-1)}
+                onNext={() => actions.turnPage(1)}
+                onClose={actions.close}
+              />
+            )}
           </>
         )}
       </group>

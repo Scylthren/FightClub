@@ -506,3 +506,70 @@ button:focus-visible {
     font-size: 12px;
   }
 }
+
+/* ---------- One page at a time (portrait screens) ---------- */
+
+.chronicle-stage {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+
+.chronicle-page--one {
+  display: flex;
+  flex-direction: column;
+}
+
+.chronicle-page--one .chronicle-stage {
+  flex: 1;
+  min-height: 0;
+  /* Horizontal swipes turn pages; vertical panning and pinch-zoom stay the browser's. */
+  touch-action: pan-y pinch-zoom;
+}
+
+.book-bar {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 12px calc(6px + env(safe-area-inset-bottom));
+  background: #fbfaf4;
+  border-top: 1px solid rgba(96, 150, 200, 0.45);
+  color: #1e3366;
+  font-family: "Patrick Hand", var(--font-page);
+}
+
+.book-bar-label {
+  flex: 1;
+  text-align: center;
+  font-size: 1.1rem;
+}
+
+.book-bar-btn {
+  width: 48px;
+  height: 48px;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  color: inherit;
+  font-size: 30px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.book-bar-btn--close {
+  font-size: 20px;
+}
+
+.book-bar-btn[aria-disabled="true"] {
+  opacity: 0.3;
+  cursor: default;
+}
+
+.book-bar-btn:not([aria-disabled="true"]):active {
+  background: rgba(96, 150, 200, 0.18);
+}
+
+.book-bar-btn:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: -3px;
+}
