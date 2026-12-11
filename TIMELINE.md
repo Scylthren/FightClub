@@ -56,14 +56,15 @@ The full plan is in `~/.claude/plans/take-a-look-through-stateful-badger.md`.
 **Verified:** `npm run lint`, `npm run build` (including the leak check), and `prepare_data.py` on the real exports.
 
 ### 4. Still open
-- [ ] **Browser checks** (originally listed on PR #2), to run against `main`. Waiting on Claude Code connecting to the Chrome extension (`/chrome`).
-  - [ ] cover → contents → channel → prev/next updates the URL → refresh keeps the page → close returns to `#/`
-  - [ ] `#/book/nope/99` falls back to the contents
-  - [ ] Visuals: Zeyada label on the cover, no z-fighting on the back cover, cloth shading on the spine
+- [x] **Browser checks** (originally listed on PR #2), run against `main` in the next section.
+  - [x] cover → contents → channel → prev/next updates the URL → refresh keeps the page → close returns to `#/`
+  - [x] `#/book/nope/99` falls back to the contents
+  - [x] Visuals: Zeyada label on the cover, no z-fighting on the back cover, cloth shading on the spine
 - [x] Merge PR #2.
 - [x] Remove the pre-rewrite commits from GitHub (done by recreating the repo, D13).
 - [ ] Delete the backups in the Claude scratchpad; `repo-before-rewrite.bundle` and `worktree.tgz` still contain raw data.
-- [ ] Later: narrow the channel list if wanted (D7), and split the large three.js bundle (~1 MB).
+- [ ] Later: narrow the channel list if wanted (D7).
+- [x] Split the large three.js bundle: the notebook is lazy-loaded (PR #12).
 
 ---
 
@@ -95,7 +96,52 @@ The full plan is in `~/.claude/plans/take-a-look-through-stateful-badger.md`.
 | Setup | `anthropic` added to `requirements.txt`; local `Production/.venv` (gitignored). |
 
 ### 4. Still open
-- [ ] **Real first names in message text**: authors are anonymized but players' real names still appear in messages (one name ~290 times). Proposed: a `name_aliases` map in `prepare_config.json` + a build check. Needs the list of names from the owner.
+- [x] **Real first names in message text**: the owner reviewed the list and decided the names can stay (D18).
 - [ ] 58 more scenes mention some real-life detail inside other labels (mostly ooc/planning); not removed. Review if wanted.
-- [ ] Plan Steps 1–5: book overlay/controls fix, cover endpaper + contents route, Novel/Channels modes, `novelize.py`, polish.
-- [ ] Revoke the API key that was pasted into a chat session (the owner created a new one); check the old one is gone in the Console.
+- [x] Plan Steps 1–3: book overlay/controls fix, cover endpaper + contents route, reading modes (see the next section).
+- [ ] Plan Steps 4–5: `novelize.py` and polish (on hold until the owner confirms the site is done).
+- [x] Revoke the API key that was pasted into a chat session (the owner revoked it and created a new one).
+
+---
+
+## 2026-12-06 → 2026-12-10: Book rebuild, reading modes, phones (PRs #3–#15)
+
+Each plan step went in as its own PR. A read-only Sonnet tester reviewed each PR from #11 on, and its findings were fixed on the same PR before merge. The site was redeployed after every merge.
+
+### 1. Decisions
+
+| # | Question | Choice | Why |
+|---|---|---|---|
+| D18 | Players' first names in message text | **Keep them** | The owner reviewed the list; the names are fine to show. |
+| D19 | Novel pipeline timing | **On hold** until the site works and the owner confirms | Get the reading experience right first. |
+| D20 | Book layout | **Two-page spread**; a red **bookmark** ribbon at the top opens the contents; ‹ › in the bottom page corners, ✕ top right | Reads like a real book; small, unobtrusive controls. |
+| D21 | Page turns | **Curling** sheet that bends from the corner (not a stiff flip) | The owner's choice (an accidental "stiff flip" pick was corrected). |
+| D22 | Page rendering | Page text drawn into **canvas textures** on the 3D pages instead of HTML overlays | HTML sits on top of WebGL, so a turning page could never pass over it. |
+| D23 | Page look | **Composition notebook**: ruled lines, red margin, neat blue handwriting (Patrick Hand), names in the margin | Matches the marbled covers. |
+| D24 | Entry point | **Landing page** with two choices: the notebook (channels page by page in 3D; the novel later) and **Channels**, a flat scrolling reader | Long channels need a fast way to read; the novel will move into the notebook when it exists. |
+| D25 | Phones | Portrait screens read **one page at a time** with a bottom bar, swipe and tap | A whole spread is too small on a phone held upright. |
+
+### 2. Work completed
+
+| PR | What was done |
+|---|---|
+| #3, #4 | Page HTML sized from the page geometry; the controls became clickable (#3 merged into the wrong base, so it was re-landed to `main` as #4). |
+| #5 | Endpaper inside the open cover (no mirrored label); `#/contents` route; gentler tilt. |
+| #6 | More padding, readable page counts; `leafLayout.json` shared by the frontend and `prepare_data.py` pagination. |
+| #7 | Two-page spread drawn into canvas textures (LRU cache), corner controls, bookmark ribbon, contents clicks by UV, hidden text for screen readers. |
+| #8 | Opening slides the spine to the centre of the screen and zooms in to fit the spread below the header; the covers and page blocks move as one book. |
+| #9 | Curling page turn: a 40×12 sheet rebuilt every frame, walking out from the spine so the paper never stretches; browser back and forward turn too. |
+| #10 | Composition-notebook paper: ruled lines, margin, handwriting, names in the margin; pagination fills ruled lines. |
+| #11 | Tester fixes: hyphen splits, keyboard access and focus, load errors, stale channel data, hover redraws, status announcements. |
+| #12 | Landing page; flat channel reader (`#/channels/:id`, jump to page, `?p=` links, at most 60 pages in the DOM); the notebook moved to `#/book` and its three.js code loads only when it's opened (main bundle ~175 kB). |
+| #13 | Landing icons: a marbled composition notebook and a manila folder, each tilting slightly and glowing on hover and focus. Built by a helper agent, then fixed after browser and tester review: marble, contrast, alignment, touch hover. |
+| #14 | One page at a time on portrait screens: the camera frames one page and pans or turns; a bottom bar (‹ page › ☰ ✕), swipe and tap, odd-page links. |
+| #15 | Polish (open): the back of a turning page mirrors its UVs instead of using a copied texture; texture cache 24 → 10 (~90 MB of GPU memory); overfull pages squeeze to fit; turns across channels always go forward. |
+
+**Verified:** each PR in Chrome with real clicks and the keyboard, plus portrait and landscape frames for #13–#15. `npm run lint` and `npm run build` (leak check) pass.
+
+### 3. Still open
+- [ ] Merge #15 and redeploy.
+- [ ] Novel pipeline (`novelize.py`, Claude Opus 5.5, scenes from `rp_map.json`); waiting for the owner's go-ahead (D19).
+- [ ] 58 scenes that mention some real-life detail inside other labels: review if wanted.
+- [ ] Delete the scratchpad backups that contain raw data (`repo-before-rewrite.bundle`, `worktree.tgz`).
