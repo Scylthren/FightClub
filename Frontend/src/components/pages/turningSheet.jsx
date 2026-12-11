@@ -116,12 +116,14 @@ export function TurningSheet({ turnId, dir, front, back, fontsReady, onDone }) {
     }
   });
 
+  // Never culled: the bounding sphere is computed once from the flat layout,
+  // while the sheet sweeps across the whole spread.
   return (
     <group>
-      <mesh geometry={geometry}>
+      <mesh geometry={geometry} frustumCulled={false}>
         <meshStandardMaterial {...paperMaterial(frontTex, { side: THREE.FrontSide, emissiveIntensity: 0.6 })} />
       </mesh>
-      <mesh geometry={backGeometry}>
+      <mesh geometry={backGeometry} frustumCulled={false}>
         <meshStandardMaterial {...paperMaterial(backTex, { side: THREE.BackSide, emissiveIntensity: 0.6 })} />
       </mesh>
     </group>
