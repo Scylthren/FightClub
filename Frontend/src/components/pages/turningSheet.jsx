@@ -32,6 +32,21 @@ function makeGeometry() {
   return geo;
 }
 
+// The back face: the same vertices (positions, normals and index are shared,
+// so bending the front bends it too) with the texture mirrored left to right,
+// since it's seen from behind. Mirroring the UVs rather than the texture means
+// the back can use the cached leaf texture as it is.
+function makeBackGeometry(front) {
+  const back = new THREE.BufferGeometry();
+  back.setIndex(front.index);
+  back.setAttribute("position", front.attributes.position);
+  back.setAttribute("normal", front.attributes.normal);
+  const uv = front.attributes.uv.clone();
+  for (let i = 0; i < uv.count; i++) uv.setX(i, 1 - uv.getX(i));
+  back.setAttribute("uv", uv);
+  return back;
+}
+
 // Bends the geometry for progress t (0..1) in direction dir (+1 forward).
 function bend(geo, t, dir) {
   const p = ease(t);
@@ -72,21 +87,17 @@ function bend(geo, t, dir) {
 // `turnId` restarts the animation; onDone fires when the sheet lands.
 export function TurningSheet({ turnId, dir, front, back, fontsReady, onDone }) {
   const geometry = useMemo(makeGeometry, []);
-  useEffect(() => () => geometry.dispose(), [geometry]);
+  const backGeometry = useMemo(() => makeBackGeometry(geometry), [geometry]);
+  useEffect(
+    () => () => {
+      geometry.dispose();
+      backGeometry.dispose();
+    },
+    [geometry, backGeometry],
+  );
 
   const frontTex = useLeafTexture(front.key, front.content, fontsReady);
-  const backSrc = useLeafTexture(back.key, back.content, fontsReady);
-  // Seen from behind, the back face would read mirrored; flip it with a clone
-  // (shares the image, so nothing is redrawn or re-uploaded).
-  const backTex = useMemo(() => {
-    const tex = backSrc.clone();
-    tex.wrapS = THREE.RepeatWrapping;
-    tex.repeat.x = -1;
-    tex.offset.x = 1;
-    tex.needsUpdate = true;
-    return tex;
-  }, [backSrc]);
-  useEffect(() => () => backTex.dispose(), [backTex]);
+  const backTex = useLeafTexture(back.key, back.content, fontsReady);
 
   const start = useRef({ id: null, time: 0 });
   const done = useRef(false);
@@ -110,7 +121,7 @@ export function TurningSheet({ turnId, dir, front, back, fontsReady, onDone }) {
       <mesh geometry={geometry}>
         <meshStandardMaterial {...paperMaterial(frontTex, { side: THREE.FrontSide, emissiveIntensity: 0.6 })} />
       </mesh>
-      <mesh geometry={geometry}>
+      <mesh geometry={backGeometry}>
         <meshStandardMaterial {...paperMaterial(backTex, { side: THREE.BackSide, emissiveIntensity: 0.6 })} />
       </mesh>
     </group>

@@ -6,8 +6,11 @@ import { renderLeaf } from "./drawLeaf.js";
 // Leaves are cached by key (e.g. "secret-rp1:41") so turning back and forth
 // doesn't redraw them. Only a handful are on screen at once (two static
 // leaves plus the two sides of a turning sheet), so a small LRU is plenty;
-// evicted textures free their GPU memory.
-const MAX_CACHED = 24;
+// evicted textures free their GPU memory. Each leaf is about 9 MB on the GPU
+// (1024×1621 RGBA plus mipmaps), so this keeps it near 90 MB, which phones
+// can afford: enough for the visible leaves, a turn or two in flight, and
+// stepping back a spread without redrawing.
+const MAX_CACHED = 10;
 const cache = new Map();
 
 function getLeafTexture(gl, key, content) {

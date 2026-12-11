@@ -96,12 +96,14 @@ export function BookScene({ book, channels, pages, loading, error, side = null }
   if (prev.current && where && prev.current.where !== where) {
     turn.current = {
       id: (turn.current?.id ?? 0) + 1,
-      dir: order > prev.current.order ? 1 : -1,
+      // Into a different channel (an edited address, say), pages don't
+      // compare across channels: turn forward, unless going to the contents.
+      dir: order > prev.current.order || (order >= 0 && prev.current.channelId !== channel?.id) ? 1 : -1,
       fromLeft: prev.current.spread.left,
       fromRight: prev.current.spread.right,
     };
   }
-  if (where && spread) prev.current = { where, order, spread };
+  if (where && spread) prev.current = { where, order, spread, channelId: channel?.id };
   else if (!where) {
     prev.current = null;
     turn.current = null;
