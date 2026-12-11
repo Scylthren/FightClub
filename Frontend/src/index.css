@@ -230,93 +230,172 @@ button:focus-visible {
 }
 
 .landing-choices {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-  gap: 24px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: flex-start;
+  gap: 48px 64px;
   max-width: 720px;
   margin: 0 auto;
 }
 
-.landing-card {
+.landing-choice {
+  position: relative;
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  min-height: 220px;
-  padding: 28px 24px;
-  border-radius: 6px 12px 12px 6px;
+  align-items: center;
+  gap: 6px;
+  padding: 12px 16px;
+  border-radius: 14px;
   text-decoration: none;
-  box-shadow: 0 6px 18px rgba(40, 25, 10, 0.25);
-  transition: transform 150ms ease, box-shadow 150ms ease;
-}
-
-.landing-card:hover,
-.landing-card:focus-visible {
-  transform: translateY(-3px);
-  box-shadow: 0 10px 24px rgba(40, 25, 10, 0.32);
-}
-
-.landing-card:focus-visible {
-  outline: 3px solid var(--accent);
-  outline-offset: 3px;
-}
-
-/* The notebook: a marbled black cover with its white label. */
-.landing-card--notebook {
-  justify-content: center;
-  border-left: 14px solid #0c0c0c;
-  background:
-    radial-gradient(circle at 20% 30%, #9a9a9a 0 2px, transparent 3px) 0 0 / 22px 26px,
-    radial-gradient(circle at 70% 60%, #7d7d7d 0 3px, transparent 4px) 0 0 / 31px 23px,
-    radial-gradient(circle at 40% 80%, #b3b3b3 0 1.5px, transparent 2.5px) 0 0 / 17px 19px,
-    #1b1b1b;
-}
-
-.landing-card--notebook .landing-card-title,
-.landing-card--notebook .landing-card-text {
-  align-self: center;
-  max-width: 85%;
-  padding: 6px 14px;
-  background: #e9e6df;
-  color: #1e3366;
   text-align: center;
 }
 
-.landing-card--notebook .landing-card-title {
-  border: 2px solid #2b2b2b;
-  border-bottom: none;
-  font-family: "Zeyada", cursive;
-  font-size: 2rem;
+/* Faint light behind the icon, shown on hover/focus. */
+.landing-choice::before {
+  content: "";
+  position: absolute;
+  inset: -10px;
+  z-index: 0;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(255, 240, 205, 0.6), transparent);
+  opacity: 0;
+  transition: opacity 200ms ease;
+  pointer-events: none;
 }
 
-.landing-card--notebook .landing-card-text {
-  margin-top: -10px;
-  border: 2px solid #2b2b2b;
-  border-top: none;
+.landing-choice > * {
+  position: relative;
+  z-index: 1;
+}
+
+/* Same height for both icons, bottom-aligned, so the names line up. */
+.landing-icon {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  height: 238px;
+  margin-bottom: 8px;
+}
+
+.landing-icon svg {
+  display: block;
+  overflow: visible;
+  transition: transform 200ms ease, filter 200ms ease;
+}
+
+.nb-cover {
+  transform-box: fill-box;
+  transform-origin: left center;
+  transition: transform 200ms ease;
+}
+
+.fd-sheets {
+  transition: transform 200ms ease;
+}
+
+/* Lit up on hover (only where there's a real hover, so a tap on a phone
+   doesn't leave it stuck on) and on keyboard focus. */
+.landing-choice:focus-visible::before {
+  opacity: 1;
+}
+
+.landing-choice:focus-visible svg {
+  filter: drop-shadow(0 0 6px rgba(255, 246, 220, 0.95)) drop-shadow(0 0 22px rgba(255, 232, 180, 0.8));
+}
+
+.landing-choice--notebook:focus-visible svg {
+  transform: translateY(-4px) rotate(-3deg);
+}
+
+.landing-choice--folder:focus-visible svg {
+  transform: translateY(-4px) rotate(2deg);
+}
+
+/* The cover swings open a crack, showing the pages' edge. */
+.landing-choice:focus-visible .nb-cover {
+  transform: scaleX(0.93);
+}
+
+.landing-choice:focus-visible .fd-sheets {
+  transform: translateY(-6px);
+}
+
+@media (hover: hover) {
+  .landing-choice:hover::before {
+    opacity: 1;
+  }
+
+  .landing-choice:hover svg {
+    filter: drop-shadow(0 0 6px rgba(255, 246, 220, 0.95)) drop-shadow(0 0 22px rgba(255, 232, 180, 0.8));
+  }
+
+  .landing-choice--notebook:hover svg {
+    transform: translateY(-4px) rotate(-3deg);
+  }
+
+  .landing-choice--folder:hover svg {
+    transform: translateY(-4px) rotate(2deg);
+  }
+
+  .landing-choice:hover .nb-cover {
+    transform: scaleX(0.93);
+  }
+
+  .landing-choice:hover .fd-sheets {
+    transform: translateY(-6px);
+  }
+}
+
+.landing-choice:focus-visible {
+  outline: 3px solid #3b2a17;
+  outline-offset: 6px;
+}
+
+.landing-name {
+  font-family: "Patrick Hand", var(--font-page);
+  font-size: 1.6rem;
+  color: #3b2a17;
+}
+
+.landing-text {
+  max-width: 240px;
+  min-height: 2.6em;
   font-family: "Patrick Hand", var(--font-page);
   font-size: 1rem;
+  line-height: 1.3;
+  color: #4a371f;
 }
 
-/* Channels: a sheet of ruled paper. */
-.landing-card--paper {
-  position: relative;
-  padding-left: 64px;
-  background:
-    linear-gradient(to right, transparent 47px, rgba(214, 72, 72, 0.7) 47px 48px, transparent 48px),
-    repeating-linear-gradient(to bottom, transparent 0 27px, rgba(96, 150, 200, 0.45) 27px 28px),
-    #fbfaf4;
-  color: #1e3366;
-  font-family: "Patrick Hand", var(--font-page);
-  line-height: 28px;
+@media (max-width: 640px) {
+  .landing-choices {
+    flex-direction: column;
+    align-items: center;
+  }
+
+  .landing-icon {
+    height: auto;
+  }
+
+  .landing-icon svg {
+    width: min(176px, 60vw);
+    height: auto;
+  }
 }
 
-.landing-card--paper .landing-card-title {
-  font-size: 1.6rem;
-  line-height: 28px;
-  margin-top: 6px;
-}
+@media (prefers-reduced-motion: reduce) {
+  .landing-choice::before,
+  .landing-icon svg,
+  .nb-cover,
+  .fd-sheets {
+    transition: none;
+  }
 
-.landing-card--paper .landing-card-text {
-  font-size: 1.05rem;
+  .landing-choice svg,
+  .landing-choice .nb-cover,
+  .landing-choice .fd-sheets {
+    transform: none !important;
+  }
 }
 
 /* ---------- Channel reader: one long sheet of ruled notebook paper ---------- */
