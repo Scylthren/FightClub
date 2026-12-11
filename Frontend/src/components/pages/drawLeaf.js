@@ -143,12 +143,12 @@ export function wrapText(ctx, text, maxWidth) {
 }
 
 // A name in the margin, right-aligned against the red line, shrunk to fit.
-function drawMarginName(ctx, name, k) {
-  ctx.font = NAME_FONT;
+function drawMarginName(ctx, name, y, scale = 1) {
+  ctx.font = scale < 1 ? `${layout.nameFontPx * scale}px ${HAND}` : NAME_FONT;
   const room = MARGIN_X - 8;
   const w = ctx.measureText(name).width;
   ctx.save();
-  ctx.translate(MARGIN_X - 4, baseline(k));
+  ctx.translate(MARGIN_X - 4, y);
   if (w > room) ctx.scale(room / w, 1);
   ctx.textAlign = "right";
   ctx.fillStyle = INK_NAME;
@@ -165,27 +165,38 @@ function drawPageNumber(ctx, n) {
   ctx.textAlign = "left";
 }
 
+// Pagination (prepare_data.py) estimates line breaks from character counts,
+// and a spare rule absorbs the odd extra line. If a page still has more lines
+// than rules (a run of unusually wide glyphs), the whole page is written a
+// little smaller and tighter, off the rules, rather than losing its last lines.
 function drawEntries(ctx, { entries, pageNumber }) {
-  let k = 0;
-  let overflow = 0;
   ctx.textBaseline = "alphabetic";
-  for (const entry of entries) {
-    ctx.font = INK_FONT;
-    const lines = wrapText(ctx, entry.text, COLUMN);
-    if (k < MAX_LINES) drawMarginName(ctx, entry.who, k);
-    ctx.font = INK_FONT;
+  ctx.font = INK_FONT;
+  const blocks = entries.map((entry) => ({ who: entry.who, lines: wrapText(ctx, entry.text, COLUMN) }));
+  const total = blocks.reduce((n, b) => n + b.lines.length, 0);
+
+  let lineY = baseline;
+  let squeezed = 1;
+  if (total > MAX_LINES) {
+    squeezed = MAX_LINES / total;
+    const step = layout.rulePx * squeezed;
+    lineY = (k) => layout.firstRulePx + k * step - 4 * squeezed;
+    if (import.meta.env.DEV) console.warn(`[leaf] page ${pageNumber}: ${total} lines on ${MAX_LINES} rules, squeezed`);
+  }
+
+  let k = 0;
+  for (const { who, lines } of blocks) {
+    drawMarginName(ctx, who, lineY(k), squeezed);
+    ctx.font = squeezed < 1 ? `${layout.inkFontPx * squeezed}px ${HAND}` : INK_FONT;
     ctx.fillStyle = INK;
     for (const line of lines) {
-      if (k >= MAX_LINES) {
-        overflow++;
-        continue;
-      }
-      ctx.fillText(line, COL_X, baseline(k));
+      // The narrower font leaves room; measured at full size, a line fits.
+      ctx.fillText(line, COL_X, lineY(k));
       k++;
     }
   }
   drawPageNumber(ctx, pageNumber);
-  return { linesUsed: k, overflow };
+  return { linesUsed: total, squeezed: squeezed < 1 };
 }
 
 function drawToc(ctx, { channels }) {
@@ -239,8 +250,8 @@ function drawCentred(ctx, text) {
 }
 
 // Returns { canvas, meta }. meta.rows holds the contents rows' y ranges in
-// layout px, for hit-testing clicks and placing the hover highlight; meta.overflow counts lines that didn't
-// fit on an entries page (should be 0; pagination is estimated).
+// layout px, for hit-testing clicks and placing the hover highlight;
+// meta.squeezed is true if an entries page had more lines than rules.
 export function renderLeaf(key, content) {
   const canvas = document.createElement("canvas");
   canvas.width = TEX_W;
